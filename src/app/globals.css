@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-neem: #1f3a2e;
+  --color-tulsi: #3f6b4f;
+  --color-tulsi-dark: #31553f;
+  --color-haldi: #c98a1b;
+  --color-rice: #faf9f4;
+  --color-sage: #e8eee6;
+  --color-ink: #26312b;
+  --color-muted: #5a675f;
+  --color-line: #d5ddd3;
+  --color-brick: #a4492f;
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+
+  --text-small: 0.9375rem;
+  --text-body: 1.125rem;
+  --text-h3: 1.3125rem;
+  --text-h2: 1.75rem;
+  --text-h1: 2.125rem;
+}
+
+@theme inline {
+  --font-sans: var(--font-mukta), "Noto Sans Devanagari", sans-serif;
+  --font-heading: var(--font-heading-local), "Noto Serif Devanagari", serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    --font-heading-local: var(--font-tiro-marathi);
+    scroll-padding-top: 6rem;
+  }
+  html[lang="hi-IN"] { --font-heading-local: var(--font-tiro-hindi); }
+
+  body {
+    @apply bg-rice font-sans text-body text-ink antialiased;
+    line-height: 1.7;
+  }
+
+  /* Vowel signs above and below Devanagari letters are cut off at tighter line heights. */
+  h1, h2, h3 {
+    @apply font-heading font-normal text-neem;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  h1 { @apply text-h1; }
+  h2 { @apply text-h2; }
+  h3 { @apply text-h3; }
+  p { max-width: 65ch; }
+
+  @media (width >= 64rem) {
+    h1 { font-size: 3.5rem; }
+    h2 { font-size: 2.5rem; }
+    h3 { font-size: 1.5rem; }
+  }
+
+  :focus-visible { outline: 3px solid var(--color-tulsi); outline-offset: 3px; }
+  .on-dark :focus-visible { outline-color: var(--color-rice); }
+  .on-dark :is(h1, h2, h3) { color: var(--color-rice); }
+
+  a, button { transition: color 180ms, background-color 180ms, border-color 180ms, opacity 180ms; }
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: calc(1160px + 2.5rem);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@utility section-space {
+  padding-block: 64px;
+  @media (width >= 64rem) { padding-block: 112px; }
+}
+
+/* The site's single moment of motion: the flame above the doctor's portrait lights once. */
+@keyframes flame-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.9); }
+}
+.flame { animation: flame-rise 700ms ease-out both; transform-origin: 50% 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

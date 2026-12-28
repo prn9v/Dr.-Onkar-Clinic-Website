@@ -1,0 +1,47 @@
+# Information needed from the clinic
+
+Nothing here is guessed on the site. Missing facts are hidden or shown as a labelled placeholder.
+
+## Patient videos: needed before they can go live
+
+Two videos were supplied. They are wired into the home page but hidden in production. For each one:
+
+- [ ] Written consent from **every** person shown, covering use on the website. Appearing on Instagram is not the same consent. Video 1 shows one person, video 2 shows two.
+- [ ] Someone listens to the whole video and confirms that nobody promises a cure or talks about a `HOLD` condition. The audio has **not** been checked.
+- [ ] The doctor and a lawyer agree that patient testimonials may be used.
+- [ ] Original video files. The current ones are screen recordings with Instagram's text and timer on top.
+
+Then set `consentOnFile` and `contentReviewed` to `true`, and host the files somewhere that production can serve them, such as Cloudinary.
+
+## Doctor
+
+- [ ] Degree, council and registration number (hidden until supplied)
+- [ ] What "40 years" on the flyer refers to, and the doctor's own years of experience (not published)
+- [ ] Languages spoken
+- [ ] Consultation fee, for clinic and for video
+- [ ] A clinic portrait in daylight. The current photo was taken in a lounge and is cropped to 560 px
+- [ ] Approval of the introduction on the home page
+
+## Clinic
+
+- [ ] Original logo file (the name is shown as text)
+- [ ] Photos: reception, consulting room, Panchakarma room, herbs
+- [ ] Google Maps pin, Place ID and parking details (the map searches for the address for now)
+- [ ] Sunday closure (shown as closed), lunch break, slot length
+- [ ] Instagram name. The flyer prints `shri_vishwamitra_ayurved`; the clinic's own videos show `shree_vishwamitra_ayurved`. The site uses the second
+- [ ] Nagpur and Pune addresses and visiting days, if active
+- [ ] Licence position for in-house medicines (mentioned on the home page, no sale)
+- [ ] Opening offer: dates and rates (switched off)
+- [ ] Domain name, owned by the clinic
+
+## Treatments and conditions
+
+- [ ] Which therapies the clinic offers, with price, duration and who should avoid them (eight drafts stored)
+- [ ] Panchakarma package details (three samples stored, unpublished)
+- [ ] Decision by the doctor and a lawyer on every `HOLD` condition in `src/data/concerns.ts`
+- [ ] Suvarnaprashan: age limits, safety information and dates (`HOLD`, not on the site)
+- [ ] Whether to cover stress and sleep, which is not on the flyer
+
+## Text
+
+- [ ] A fluent Marathi and a fluent Hindi reader check `src/messages/mr.json` and `hi.json`

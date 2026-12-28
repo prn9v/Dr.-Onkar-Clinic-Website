@@ -1,0 +1,100 @@
+{
+  "meta": {
+    "title": "Ayurvedic doctor in Yavatmal | Shri Vishwamitra Ayurved & Panchakarma Clinic",
+    "description": "Classical Ayurvedic consultation and Panchakarma on Arni Road, Yavatmal, with Dr. Onkar A. Kondolikar. Open Monday to Saturday. Call or send a WhatsApp message to book."
+  },
+  "clinic": { "name": "Shri Vishwamitra", "type": "Ayurved & Panchakarma Clinic" },
+  "nav": {
+    "main": "Main menu",
+    "treatments": "Treatments", "concerns": "Concerns", "doctor": "Dr. Kondolikar", "packages": "Panchakarma packages", "contact": "Contact",
+    "openMenu": "Open menu", "closeMenu": "Close menu", "language": "Language", "skip": "Skip to main content", "home": "Home page"
+  },
+  "actions": { "book": "Book appointment", "bookShort": "Book", "whatsapp": "WhatsApp", "call": "Call", "directions": "Get directions", "quick": "Contact and booking" },
+  "hours": { "days": "Monday to Saturday", "today": "Open today, {hours}", "closedToday": "Closed today", "sunday": "Closed on Sunday" },
+  "hero": {
+    "title": "Classical Ayurvedic care for long-standing health problems, now in Yavatmal",
+    "lead": "Assessment, treatment and guidance with Dr. Onkar A. Kondolikar, in person at the clinic on Arni Road.",
+    "photoAlt": "Portrait of Dr. Onkar A. Kondolikar"
+  },
+  "concerns": {
+    "title": "What brings you here?",
+    "otherName": "Something else? Talk to us",
+    "otherText": "Book a general consultation. You can discuss this privately with the doctor."
+  },
+  "doctor": {
+    "title": "Meet Dr. Kondolikar",
+    "intro": "Dr. Kondolikar follows the classical Ayurvedic method. They begin by listening to your history, reading your old reports and examining your pulse. You then get a plan made for you, with diet and yoga guidance alongside.",
+    "background": "The Yavatmal clinic opens after patient care in Mumbai, Pune, Nagpur and Gondia.",
+    "more": "About the doctor",
+    "qualifications": "Degree", "registration": "Registration", "languages": "Languages", "fee": "Consultation fee"
+  },
+  "care": {
+    "title": "How care works",
+    "steps": {
+      "assess": { "title": "Assessment", "text": "The doctor listens to you, looks at your reports and examines your pulse. Pulse examination is a traditional method. It does not replace laboratory tests." },
+      "plan": { "title": "Your own plan", "text": "The doctor explains what they found and what they suggest, and answers your questions." },
+      "treat": { "title": "Therapy or medicine", "text": "This may be Ayurvedic medicine, Panchakarma or both, depending on your health." },
+      "follow": { "title": "Follow-up", "text": "You review progress together and adjust your diet, routine and yoga." }
+    }
+  },
+  "panchakarma": {
+    "title": "Panchakarma at the clinic",
+    "lead": "Panchakarma is a group of classical Ayurvedic therapies. The clinic has its own equipped Panchakarma department.",
+    "points": {
+      "first": { "title": "Consultation comes first", "text": "Panchakarma does not suit everyone. The doctor examines you before any therapy." },
+      "prepare": { "title": "Preparation and aftercare", "text": "You are told what to eat, what to avoid and how to rest, before and after." },
+      "medicine": { "title": "Medicines made in-house", "text": "The clinic prepares some of its own medicines. They are given only after a consultation." }
+    },
+    "available": "Therapies available",
+    "link": "See Panchakarma packages"
+  },
+  "prakriti": {
+    "title": "Know your prakriti",
+    "text": "In Ayurveda, prakriti is your natural constitution, described through vata, pitta and kapha. Answer ten short questions to learn about yours.",
+    "note": "This quiz is for learning about Ayurveda. It is not a diagnosis.",
+    "link": "Start the quiz",
+    "vata": "Vata", "pitta": "Pitta", "kapha": "Kapha",
+    "vataText": "movement", "pittaText": "heat and digestion", "kaphaText": "structure and stability"
+  },
+  "videos": {
+    "title": "Patients in their own words",
+    "note": "These are personal experiences. Every person is different, and results vary.",
+    "label": "Video of a patient speaking, {number}",
+    "preview": "Local preview only. Hidden on the live site until consent and content are checked."
+  },
+  "inside": {
+    "title": "Inside the clinic",
+    "text": "Photos of the actual rooms will appear here.",
+    "needed": "Photo needed: {room}",
+    "panchakarma": "Panchakarma room", "reception": "Reception", "consulting": "Consulting room"
+  },
+  "visit": {
+    "title": "Before your visit",
+    "book": "Please book an appointment before visiting.",
+    "reports": "Bring all your previous medical reports.",
+    "fee": "Fee payable to the clinic. Please ask for the current fee when you book.",
+    "faqTitle": "Common questions",
+    "faq": {
+      "family": { "q": "Can I book for a parent or relative?", "a": "Yes. Call or send a WhatsApp message with the patient's name and age, and a mobile number the clinic can reach." },
+      "medicines": { "q": "Should I stop my current medicines?", "a": "No. Do not stop prescribed medicines without speaking to your doctor. Bring your prescriptions so that Dr. Kondolikar can see what you take." },
+      "tests": { "q": "Do I still need laboratory tests?", "a": "You may. Pulse examination is part of the traditional assessment and does not replace laboratory tests." },
+      "panchakarma": { "q": "Can I come directly for Panchakarma?", "a": "A consultation is needed first, so that the doctor can check whether it suits you." }
+    }
+  },
+  "find": {
+    "title": "Find us",
+    "address": "Address", "hours": "Hours", "phone": "Phone",
+    "showMap": "Show map", "mapNote": "The map loads from Google when you tap.", "mapTitle": "Map showing the clinic's address"
+  },
+  "soon": {
+    "title": "This page is being prepared",
+    "text": "Until it is ready, please call or send a WhatsApp message. The clinic will help you.",
+    "bookTitle": "Book by phone or WhatsApp",
+    "bookText": "Online booking is being prepared. For now, call or send a WhatsApp message to fix your appointment."
+  },
+  "notFound": { "title": "We could not find this page", "text": "The link may be old or mistyped.", "home": "Go to the home page" },
+  "footer": {
+    "disclaimer": "This is general information, not medical advice. In an emergency, go to the nearest hospital or call 108.",
+    "contact": "Contact", "pages": "Pages", "privacy": "Privacy", "terms": "Terms", "instagram": "Clinic on Instagram"
+  }
+}

@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
+.DS_Store
+test-results/
+playwright-report/
+
+# Local review helpers
+/media-review/
+/.claude/
+
+# Patient videos: never commit until written consent is on file (docs/CONTENT_NEEDED.md)
+/public/media/patients/*
+!/public/media/patients/README.md
