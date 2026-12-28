@@ -1,0 +1,54 @@
+# Admin guide
+
+Open `/admin` on the clinic's website and sign in. On a phone, use the bar at the bottom. The language button switches between Marathi and English.
+
+## Who can do what
+
+| | Reception | Doctor | Owner |
+| --- | --- | --- | --- |
+| Bookings, leave, enquiries | Yes | Yes | Yes |
+| Write drafts | Yes | Yes | Yes |
+| Approve medical text | No | Yes | Only if also a doctor |
+| Publish, doctor's profile, reviews link | No | Yes | Yes |
+| Hours, settings, users, log | No | No | Yes |
+
+## Every day
+
+1. Open **Today**. It shows appointments, messages that were not sent, and new enquiries.
+2. If a message was not sent, press **Send again**, or call the patient and press **Done, I told the patient**.
+3. Open **Enquiries**, contact the person, change the status and write a short note. Do not write medical details in the note.
+4. After a visit, open the booking and press **Completed** or **Did not come**.
+
+## Phone or walk-in booking
+
+Press **Add a booking**, fill in the details, choose a free time and save. Ask the patient for permission to store the details before you tick the box. A patient under 18 needs an adult's name.
+
+## Leave
+
+Open **Slots and leave**. For a full day, fill in the dates only. For a few hours, also fill in both times.
+If patients are already booked, you see a list first. **Leave does not cancel their bookings.** Call each patient, then move or cancel the booking.
+
+## Changing a page
+
+1. Edit the text and press **Save draft**. The website does not change yet.
+2. Open **Preview** in each language.
+3. The doctor reads it and presses **Approve this text**.
+4. The owner or doctor presses **Publish**.
+
+Any change after the approval needs a new approval. Without a Hindi or English text, visitors see the Marathi text with a small notice.
+
+**Claim checker:** it lists risky words such as "cure" or "guaranteed", and conditions on hold. Change the words. If they must stay, the doctor has to give a reason, which goes in the log. The checker does not find everything, so always read the text.
+
+**On hold:** these conditions cannot go on the site without written approval from the doctor and a lawyer.
+
+## Owner only
+
+- **Settings:** contact details, holiday notice, opening offer with dates, video switch.
+- **Users:** give each person their own login. The first password is temporary, and they choose a new one. When someone leaves, untick **May sign in**. It works at once.
+- **Log:** shows who changed what.
+
+## Safety
+
+- Never share a login. Sign out on a shared phone or computer.
+- After ten wrong passwords the login is blocked for 15 minutes.
+- If you forget your password, ask the owner for a new one.

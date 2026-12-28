@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getTreatments } from "@/lib/content";
+import { text } from "@/lib/localize";
 
 export async function CareSteps() {
   const t = await getTranslations("care");
@@ -47,7 +48,7 @@ export async function Panchakarma() {
               <h3 className="mt-10">{t("available")}</h3>
               <ul className="mt-3 flex flex-wrap gap-x-6">
                 {treatments.map((item) => (
-                  <li key={item.slug}><Link href={`/treatments/${item.slug}`} className="inline-flex min-h-12 items-center underline underline-offset-4">{item.name[locale]}</Link></li>
+                  <li key={item.slug}><Link href={`/treatments/${item.slug}`} className="inline-flex min-h-12 items-center underline underline-offset-4">{text(item.name, locale)}</Link></li>
                 ))}
               </ul>
             </>

@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getDoctor } from "@/lib/content";
+import { text } from "@/lib/localize";
 
 /** The portrait is in the hero just above, so this section gives the space to the introduction. */
 export async function DoctorIntro() {
@@ -19,7 +20,7 @@ export async function DoctorIntro() {
       <div className="container-page grid gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
         <div>
           <h2 id="doctor-title">{t("title")}</h2>
-          <p className="mt-3 text-muted">{doctor.title[locale]}</p>
+          <p className="mt-3 text-muted">{text(doctor.title, locale)}</p>
         </div>
         <div>
           <p className="text-h3 leading-[1.7]">{t("intro")}</p>

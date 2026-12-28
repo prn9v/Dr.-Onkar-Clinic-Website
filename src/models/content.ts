@@ -1,5 +1,5 @@
 import mongoose, { Schema, type Model, type SchemaDefinition } from "mongoose";
-import type { CarePackage, Concern, Doctor, PatientVideo, Settings, Treatment } from "@/lib/types";
+import type { CarePackage, Concern, Doctor, PatientVideo, Post, Settings, Treatment } from "@/lib/types";
 
 const localized = (required = false) => ({
   _id: false,
@@ -29,6 +29,8 @@ const publishable = {
   legalStatus: { type: String, enum: ["publish", "hold", "confirm"], default: "hold", required: true },
   reviewedBy: String,
   reviewedAt: Date,
+  /** Unpublished changes, see src/lib/admin/content-fields.ts. The public site never reads this. */
+  draft: Schema.Types.Mixed,
 };
 
 
@@ -77,6 +79,8 @@ export const PackageModel = model<CarePackage>("Package", {
   price: localized(),
 });
 
+export const PostModel = model<Post>("Post", { ...publishable, name: localized(true), summary: localized(), body: localized() });
+
 export const DoctorModel = model<Doctor>("Doctor", {
   slug,
   name: localized(true),
@@ -88,6 +92,7 @@ export const DoctorModel = model<Doctor>("Doctor", {
   experienceText: localized(),
   languages: { type: [String], default: undefined },
   fee: Number,
+  videoDays: { type: [Number], default: undefined },
 });
 
 export const PatientVideoModel = model<PatientVideo>("PatientVideo", {
@@ -108,6 +113,7 @@ export const SettingsModel = model<Settings & { key: string }>("Settings", {
   instagramDoctor: String,
   address: localized(true),
   mapQuery: { type: String, required: true },
+  googleReviewsUrl: String,
   weeklyHours: [{ _id: false, day: { type: Number, min: 0, max: 6 }, open: String, close: String }],
   booking: {
     slotMinutes: { type: Number, min: 5 },

@@ -25,7 +25,7 @@ export type ConfirmResult = { ok: true; token: string } | { ok: false; error: "w
 export type ChangeResult = { ok: true } | Taken | Fail<"late" | "gone" | "unavailable">;
 
 const fail = <E extends string>(error: E): Fail<E> => ({ ok: false, error });
-const isDuplicate = (error: unknown, field: string) => {
+export const isDuplicate = (error: unknown, field: string) => {
   const e = error as { code?: number; keyPattern?: Record<string, unknown> };
   return e?.code === 11000 && Boolean(e.keyPattern && field in e.keyPattern);
 };
@@ -36,10 +36,18 @@ async function ready() {
   await AppointmentModel.init();
 }
 
-export async function getAvailability(now = new Date(), except?: string): Promise<DayView[]> {
+interface View {
+  /** A booking whose own slot counts as free, because it is about to move. */
+  except?: string;
+  /** Staff can use the slot that is running now, and look further ahead. */
+  staff?: boolean;
+}
+
+export async function getAvailability(now = new Date(), { except, staff }: View = {}): Promise<DayView[]> {
   await ready();
   const [settings, doctor] = await Promise.all([getSettings(), getDoctor()]);
-  const range = bookingRange(now, settings.booking);
+  const rules = staff ? { ...settings.booking, minNoticeHours: -settings.booking.slotMinutes / 60, daysAhead: Math.max(30, settings.booking.daysAhead) } : settings.booking;
+  const range = bookingRange(now, rules);
   const inRange = { startAt: { $lt: range.endAt }, endAt: { $gt: range.startAt } };
   const [closures, booked] = await Promise.all([
     ClosureModel.find({ ...inRange, doctorId: { $in: [null, doctor.slug] } }).lean(),
@@ -48,30 +56,30 @@ export async function getAvailability(now = new Date(), except?: string): Promis
       $or: [{ status: { $ne: "held" } }, { holdExpiresAt: { $gt: now } }],
     }).select("startAt endAt").lean(),
   ]);
-  return buildAvailability({ now, hours: settings.weeklyHours, rules: settings.booking, closures, booked });
+  return buildAvailability({ now, hours: settings.weeklyHours, rules, closures, booked });
 }
 
 const releaseHold = (id: string) =>
   AppointmentModel.updateOne({ _id: id, status: "held" }, { status: "expired", occupiesSlot: false });
 
 /** An expired hold still sits in the unique index until this runs. */
-const freeExpiredHold = (doctorId: string, startAt: Date, now: Date) =>
+export const freeExpiredHold = (doctorId: string, startAt: Date, now: Date) =>
   AppointmentModel.updateMany({ doctorId, startAt, status: "held", holdExpiresAt: { $lte: now } }, { status: "expired", occupiesSlot: false });
 
 /** Finds the slot in the live list, which checks the grid, the notice, leave and overlaps in one place. */
-async function findSlot(startAt: string, now: Date, except?: string) {
+export async function findSlot(startAt: string, now: Date, view?: View) {
   const iso = new Date(startAt).toISOString();
-  const [days, settings] = await Promise.all([getAvailability(now, except), getSettings()]);
+  const [days, settings] = await Promise.all([getAvailability(now, view), getSettings()]);
   const day = days.find((d) => d.slots.some((s) => s.startAt === iso));
   if (!day) return { days, slot: null };
   const start = new Date(iso);
   return { days, slot: { startAt: start, endAt: new Date(start.getTime() + slotMinutesOn(settings.booking, day.date) * MINUTE) } };
 }
 
-const taken = async (startAt: string, now: Date, except?: string): Promise<Taken> =>
-  ({ ok: false, error: "taken", alternatives: nearestSlots(await getAvailability(now, except), startAt) });
+const taken = async (startAt: string, now: Date, view?: View): Promise<Taken> =>
+  ({ ok: false, error: "taken", alternatives: nearestSlots(await getAvailability(now, view), startAt) });
 
-const newReference = () => `SV-${Array.from({ length: 6 }, () => "23456789ABCDEFGHJKMNPQRSTUVWXYZ"[randomInt(31)]).join("")}`;
+export const newReference = () => `SV-${Array.from({ length: 6 }, () => "23456789ABCDEFGHJKMNPQRSTUVWXYZ"[randomInt(31)]).join("")}`;
 
 export async function createHold(input: unknown, ip: string, now = new Date()): Promise<HoldResult> {
   if (!isBookingReady()) return fail("unavailable");
@@ -238,8 +246,8 @@ export async function rescheduleBooking(tokenText: unknown, startAt: unknown, no
   await ready();
   const id = readToken("manage", tokenText)?.id;
   if (!id || typeof startAt !== "string" || Number.isNaN(Date.parse(startAt))) return fail("gone");
-  const { slot } = await findSlot(startAt, now, id);
-  if (!slot) return taken(startAt, now, id);
+  const { slot } = await findSlot(startAt, now, { except: id });
+  if (!slot) return taken(startAt, now, { except: id });
   await freeExpiredHold((await getDoctor()).slug, slot.startAt, now);
   try {
     const moved = await changeBooking(tokenText, now, { $set: { ...slot, reminder: { state: "pending", attempts: 0 } } });
@@ -247,7 +255,7 @@ export async function rescheduleBooking(tokenText: unknown, startAt: unknown, no
     await notify("reschedule", moved);
     return { ok: true };
   } catch (error) {
-    if (isDuplicate(error, "startAt")) return taken(startAt, now, id);
+    if (isDuplicate(error, "startAt")) return taken(startAt, now, { except: id });
     throw error;
   }
 }

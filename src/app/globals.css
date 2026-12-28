@@ -35,7 +35,7 @@
     --font-heading-local: var(--font-tiro-marathi);
     scroll-padding-top: 6rem;
   }
-  html[lang="hi-IN"] { --font-heading-local: var(--font-tiro-hindi); }
+  [lang="hi-IN"] { --font-heading-local: var(--font-tiro-hindi); }
 
   body {
     @apply bg-rice font-sans text-body text-ink antialiased;
@@ -58,6 +58,12 @@
     h2 { font-size: 2.5rem; }
     h3 { font-size: 1.5rem; }
   }
+
+  /* The admin is a tool for daily work, so its headings stay small. */
+  .admin h1 { font-size: 2rem; }
+  .admin h2 { font-size: 1.5rem; }
+  .admin h3 { font-size: 1.25rem; }
+  .admin .preview h1 { font-size: 3rem; }
 
   :focus-visible { outline: 3px solid var(--color-tulsi); outline-offset: 3px; }
   .on-dark :focus-visible { outline-color: var(--color-rice); }

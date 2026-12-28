@@ -22,21 +22,22 @@ interface Props {
   onSelect: (startAt: string) => void;
   /** Set when the chosen slot was just taken by someone else. */
   alternatives?: SlotView[];
+  endpoint?: string;
 }
 
-export function SlotPicker({ locale, labels, selected, onSelect, alternatives }: Props) {
+export function SlotPicker({ locale, labels, selected, onSelect, alternatives, endpoint = "/api/availability" }: Props) {
   const [days, setDays] = useState<DayView[] | "loading" | "error">("loading");
   const [picked, setPicked] = useState<string | undefined>(selected && indiaDate(new Date(selected)));
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch("/api/availability", { cache: "no-store" });
+      const response = await fetch(endpoint, { cache: "no-store" });
       if (!response.ok) throw new Error();
       setDays(((await response.json()) as { days: DayView[] }).days);
     } catch {
       setDays("error");
     }
-  }, []);
+  }, [endpoint]);
   // Always asks again, so leave added by the clinic and new bookings show at once.
   // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the request
   useEffect(() => { void load(); }, [load, alternatives]);

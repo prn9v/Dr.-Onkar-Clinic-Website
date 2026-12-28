@@ -48,7 +48,7 @@ export default async function DoctorPage(props: Props) {
   return (
     <>
       <JsonLd data={physicianJsonLd(doctor, settings, locale)} />
-      <PageHeader title={doctor.name[locale]} lead={doctor.title[locale]} crumbs={[{ href: `/doctors/${doctor.slug}`, label: doctor.name[locale] }]} />
+      <PageHeader title={text(doctor.name, locale) ?? ""} lead={text(doctor.title, locale)} crumbs={[{ href: `/doctors/${doctor.slug}`, label: text(doctor.name, locale) ?? "" }]} />
       <div className="container-page grid gap-12 pb-20 lg:grid-cols-[22rem_1fr] lg:gap-20 lg:pb-28">
         <div className="mx-auto w-full max-w-80 lg:max-w-none">
           <StarFrame id="doctor-star">

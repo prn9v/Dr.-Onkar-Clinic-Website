@@ -18,19 +18,19 @@ const hasDb = () => Boolean(process.env.MONGODB_URI);
 export const getConcerns = cache(async (): Promise<Concern[]> => {
   if (!hasDb()) return seedConcerns.filter(isPublic).sort((a, b) => a.order - b.order);
   await connectDb();
-  return ConcernModel.find(PUBLIC_FILTER).sort({ order: 1 }).lean<Concern[]>();
+  return ConcernModel.find(PUBLIC_FILTER).select("-draft").sort({ order: 1 }).lean<Concern[]>();
 });
 
 export const getTreatments = cache(async (): Promise<Treatment[]> => {
   if (!hasDb()) return seed.treatments.filter(isTreatmentPublic);
   await connectDb();
-  return (await TreatmentModel.find(PUBLIC_FILTER).sort({ order: 1 }).lean<Treatment[]>()).filter(isTreatmentPublic);
+  return (await TreatmentModel.find(PUBLIC_FILTER).select("-draft").sort({ order: 1 }).lean<Treatment[]>()).filter(isTreatmentPublic);
 });
 
 export const getPackages = cache(async (): Promise<CarePackage[]> => {
   if (!hasDb()) return seed.packages.filter(isPackagePublic);
   await connectDb();
-  return (await PackageModel.find(PUBLIC_FILTER).sort({ days: 1 }).lean<CarePackage[]>()).filter(isPackagePublic);
+  return (await PackageModel.find(PUBLIC_FILTER).select("-draft").sort({ days: 1 }).lean<CarePackage[]>()).filter(isPackagePublic);
 });
 
 /**

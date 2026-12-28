@@ -1,20 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Mukta, Tiro_Devanagari_Hindi, Tiro_Devanagari_Marathi } from "next/font/google";
 import { notFound } from "next/navigation";
 import { BottomBar } from "@/components/bottom-bar";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { routing } from "@/i18n/routing";
 import { getSettings } from "@/lib/content";
+import { fontVariables } from "@/lib/fonts";
 import { SITE_URL } from "@/lib/seo";
 import "../globals.css";
-
-// Only the default language's heading font is preloaded, to save data on slow connections.
-const tiroMarathi = Tiro_Devanagari_Marathi({ weight: "400", subsets: ["devanagari", "latin"], variable: "--font-tiro-marathi" });
-const tiroHindi = Tiro_Devanagari_Hindi({ weight: "400", subsets: ["devanagari", "latin"], variable: "--font-tiro-hindi", preload: false });
-const mukta = Mukta({ weight: ["400", "500", "700"], subsets: ["devanagari", "latin"], variable: "--font-mukta", preload: false });
 
 // Content edited in the database appears within five minutes.
 export const revalidate = 300;
@@ -36,7 +31,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   setRequestLocale(locale);
   const [t, settings] = await Promise.all([getTranslations(), getSettings()]);
   return (
-    <html lang={`${locale}-IN`} className={`${tiroMarathi.variable} ${tiroHindi.variable} ${mukta.variable}`}>
+    <html lang={`${locale}-IN`} className={fontVariables}>
       <body>
         {/* Client components receive their text as props, so no messages are sent to the browser. */}
         <NextIntlClientProvider messages={null}>

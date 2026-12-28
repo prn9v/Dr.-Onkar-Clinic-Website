@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { getSettings } from "@/lib/content";
 import { formatHours } from "@/lib/hours";
+import { text } from "@/lib/localize";
 
 export async function Visit() {
   const t = await getTranslations("visit");
@@ -41,12 +42,12 @@ export async function FindUs({ parking = false }: { parking?: boolean }) {
         <div>
           <h2 id="find-title">{t("find.title")}</h2>
           <dl className="mt-6 space-y-5 [&_dt]:text-small [&_dt]:text-muted">
-            <div><dt>{t("find.address")}</dt><dd>{settings.address[locale]}</dd></div>
+            <div><dt>{t("find.address")}</dt><dd>{text(settings.address, locale)}</dd></div>
             <div>
               <dt>{t("find.hours")}</dt>
               {hours && <dd>{t("hours.days")}, {formatHours(hours, locale)}</dd>}
               {closedOnSunday && <dd>{t("hours.sunday")}</dd>}
-              {settings.holidayNotice && <dd className="mt-2 border-l-4 border-haldi pl-3">{settings.holidayNotice[locale]}</dd>}
+              {settings.holidayNotice && <dd className="mt-2 border-l-4 border-haldi pl-3">{text(settings.holidayNotice, locale)}</dd>}
             </div>
             {parking && <div><dt>{t("contactPage.parking")}</dt><dd>{t("contactPage.parkingText")}</dd></div>}
             <div><dt>{t("find.phone")}</dt><dd><a href={`tel:${settings.phoneE164}`} className="inline-flex min-h-12 items-center font-medium text-tulsi underline underline-offset-4">{settings.phoneDisplay}</a></dd></div>

@@ -32,6 +32,7 @@ export interface Appointment {
   accompanyingAdult?: string;
   concernId: string;
   mode: "clinic" | "video";
+  source: "website" | "phone" | "walk_in";
   locale: Locale;
   startAt: Date;
   endAt: Date;
@@ -51,6 +52,7 @@ export const AppointmentModel = model<Appointment>("Appointment", {
   accompanyingAdult: String,
   concernId: { type: String, required: true },
   mode: { type: String, enum: ["clinic", "video"], default: "clinic" },
+  source: { type: String, enum: ["website", "phone", "walk_in"], default: "website" },
   locale: { type: String, enum: ["mr", "hi", "en"], default: "mr" },
   startAt: { type: Date, required: true },
   endAt: { type: Date, required: true },
@@ -109,6 +111,8 @@ export interface MessageRecord {
   state: "sent" | "failed";
   channel?: string;
   attempt: number;
+  /** Staff dealt with a failed message themselves, for example by phone. */
+  handled?: boolean;
 }
 
 export const MessageModel = model<MessageRecord>("Message", {
@@ -117,4 +121,5 @@ export const MessageModel = model<MessageRecord>("Message", {
   state: { type: String, enum: ["sent", "failed"], required: true, index: true },
   channel: String,
   attempt: { type: Number, default: 1 },
+  handled: Boolean,
 });

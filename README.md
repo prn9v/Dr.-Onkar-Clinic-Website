@@ -25,8 +25,21 @@ The seed adds missing records only. It never overwrites existing ones.
 | `npm run demo` | Local site with booking and a temporary database |
 | `npm run check` | Type-check, lint, tests and production build |
 | `npm test` | Tests. The first run downloads a MongoDB binary for the database tests |
-| `npm run test:e2e` | Books, moves and cancels in Chrome at 360 px, in all three languages. Run `npm run build` first |
+| `npm run test:e2e` | Booking in three languages and the admin panel, in Chrome at 360 px. Run `npm run build` first |
+| `npm run admin:create` | Add the first owner of the admin panel |
 | `npm run db:seed` | Add missing seed records to MongoDB |
+
+## Admin panel
+
+The panel is at `/admin`, in Marathi and English. How to use it: [मराठी](docs/ADMIN_GUIDE.mr.md), [English](docs/ADMIN_GUIDE.en.md).
+
+- To look around, run `npm run demo`. The terminal prints a login for each role.
+- For the real site, set `MONGODB_URI`, `APP_SECRET` and `NEXT_PUBLIC_SITE_URL`, then run `npm run admin:create` to add the first owner. It asks for the password in the terminal. The owner adds everyone else in the panel.
+- Roles are in `src/lib/admin/roles.ts`. Every server action checks the login and the role again, so hiding a button is never the only protection.
+- Editing saves a draft next to the live text. The doctor approves one exact version, and any later edit needs a new approval.
+- The claim checker is a word list in `src/lib/admin/claims.ts`. It helps the doctor, but it cannot judge meaning.
+- The doctor's photo is stored in MongoDB, because no Cloudinary account exists yet.
+- The log records who changed what. It never holds a patient's name, mobile number or concern.
 
 ## Where things are
 
@@ -41,7 +54,7 @@ The seed adds missing records only. It never overwrites existing ones.
 
 ## Enquiries
 
-- The contact and package forms save to the `enquiries` collection. Until the admin panel exists (phase 4), read them in MongoDB Atlas. **Nobody is notified of a new one yet.**
+- The contact and package forms save to the `enquiries` collection. Staff read them in the admin panel. **Nobody is notified of a new one yet,** so open the panel every day.
 - Without `MONGODB_URI`, `npm run dev` accepts an enquiry and discards it. In production the form shows an error and asks the visitor to call.
 - Each mobile can send three an hour and each IP address ten. The IP address comes from `x-real-ip` or `x-forwarded-for`, so host the site where the platform sets these itself, as Vercel does.
 
@@ -50,8 +63,7 @@ The seed adds missing records only. It never overwrites existing ones.
 - Without a database, `APP_SECRET` and a way to send the OTP, `/book` shows the clinic's phone and WhatsApp instead. So a public site cannot open booking by accident while messages are mocked.
 - **Messages are mocked.** The OTP is shown on the screen and WhatsApp messages are only noted in the terminal. To go live, get the texts in [docs/MESSAGE_TEMPLATES.md](docs/MESSAGE_TEMPLATES.md) approved, then add the real senders in `src/lib/booking/messaging.ts`.
 - A slot is held for 10 minutes while the patient enters the OTP. A unique index in MongoDB makes a double booking impossible.
-- Hours, slot length, breaks, notice and the number of days are in the `settings` record (first values in `src/data/clinic.ts`). Leave is a record in `closures`. Both get screens in phase 4.
-- Until phase 4, appointments can only be read in the database, in `appointments` and `patients`.
+- Hours, slot length, breaks, notice and the number of days are in the `settings` record (first values in `src/data/clinic.ts`). Leave is a record in `closures`. Staff change both in the admin panel.
 - Patients can move or cancel from their private link until two hours before. Opening the link never changes anything.
 - `vercel.json` calls `/api/cron/reminders` every day at 10:00 in India for the next day's appointments. It needs `CRON_SECRET`. The same job deletes the details of people who did not finish booking, after a day.
 
@@ -69,5 +81,5 @@ The seed adds missing records only. It never overwrites existing ones.
 - [x] Phase 1, Foundation: tokens, fonts, languages, database, seed data, header, footer, bottom bar, home page
 - [x] Phase 2, Content: treatments, concerns, doctor, clinic, contact, packages, quiz, SEO
 - [x] Phase 3, Booking: slots, holds, OTP, manage link, reminders (messages mocked)
-- [ ] Phase 4, Admin
+- [x] Phase 4, Admin: login, roles, bookings, leave, content with approval, claim checker, settings, users, log
 - [ ] Phase 5, Launch: video consultation, reviews, blog, accessibility, performance and security review

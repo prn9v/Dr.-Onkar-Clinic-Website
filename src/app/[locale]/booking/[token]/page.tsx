@@ -10,6 +10,7 @@ import { slotLabel } from "@/lib/booking/label";
 import { isBookingReady } from "@/lib/booking/messaging";
 import { getBooking } from "@/lib/booking/service";
 import { getSettings } from "@/lib/content";
+import { text } from "@/lib/localize";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export default async function ManageBookingPage({ params }: PageProps<"/[locale]
       <dl className="mt-8 border-t border-line [&_dt]:text-small [&_dt]:text-muted">
         <div className="border-b border-line py-4"><dt>{t("manage.when")}</dt><dd className="font-heading text-h3 leading-snug text-neem">{slotLabel(booking.startAt, locale)}</dd></div>
         <div className="border-b border-line py-4"><dt>{t("manage.reference")}</dt><dd className="font-bold">{booking.reference}</dd></div>
-        {active && <div className="border-b border-line py-4"><dt>{t("manage.where")}</dt><dd>{settings.address[locale]}</dd></div>}
+        {active && <div className="border-b border-line py-4"><dt>{t("manage.where")}</dt><dd>{text(settings.address, locale)}</dd></div>}
         {active && <div className="border-b border-line py-4"><dt>{t("manage.bring")}</dt><dd>{t("visit.reports")}</dd><dd>{t("visit.fee")}</dd></div>}
       </dl>
       {active && (

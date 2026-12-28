@@ -69,6 +69,17 @@ export interface CarePackage extends Publishable {
   preparation?: Localized;
   aftercare?: Localized;
   price?: Localized;
+  reviewedBy?: string;
+  reviewedAt?: Date;
+}
+
+export interface Post extends Publishable {
+  /** The title. */
+  name: Localized;
+  summary?: Localized;
+  body?: Localized;
+  reviewedBy?: string;
+  reviewedAt?: Date;
 }
 
 export interface Doctor {
@@ -83,6 +94,8 @@ export interface Doctor {
   experienceText?: Localized;
   languages?: string[];
   fee?: number;
+  /** Weekdays with video consultation, 0 is Sunday. */
+  videoDays?: number[];
 }
 
 export interface PatientVideo {
@@ -122,6 +135,7 @@ export interface Settings {
   instagramDoctor: string;
   address: Localized;
   mapQuery: string;
+  googleReviewsUrl?: string;
   weeklyHours: OpeningHours[];
   booking: BookingRules;
   holidayNotice?: Localized;

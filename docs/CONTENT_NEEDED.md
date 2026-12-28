@@ -35,6 +35,12 @@ Then set `consentOnFile` and `contentReviewed` to `true`, and host the files som
 - [ ] Opening offer: dates and rates (switched off)
 - [ ] Domain name, owned by the clinic
 
+## Admin panel
+
+- [ ] Who gets a login, and with which role: owner, doctor or reception
+- [ ] Whether the owner is also the doctor. Only a doctor can approve medical text
+- [ ] The right Google reviews listing
+
 ## Messages: needed before booking can open to the public
 
 - [ ] A WhatsApp Business account, and Meta's approval of the templates in [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md)

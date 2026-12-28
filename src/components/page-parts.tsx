@@ -2,6 +2,7 @@ import { CalendarCheck, ChevronRight, MessageCircle, TriangleAlert } from "lucid
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getDoctor, getSettings } from "@/lib/content";
+import { text } from "@/lib/localize";
 import { breadcrumbJsonLd } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { JsonLd } from "./json-ld";
@@ -83,8 +84,8 @@ export async function BookingAside() {
   return (
     <aside aria-labelledby="booking-aside" className="self-start rounded-card border border-line bg-sage p-6 lg:sticky lg:top-28">
       <h2 id="booking-aside" className="text-h3!">{t("common.bookTitle")}</h2>
-      <p className="mt-3"><Link href={`/doctors/${doctor.slug}`} className="inline-flex min-h-12 items-center font-medium text-tulsi underline underline-offset-4">{doctor.name[locale]}</Link></p>
-      <p className="text-small text-muted">{doctor.title[locale]}</p>
+      <p className="mt-3"><Link href={`/doctors/${doctor.slug}`} className="inline-flex min-h-12 items-center font-medium text-tulsi underline underline-offset-4">{text(doctor.name, locale)}</Link></p>
+      <p className="text-small text-muted">{text(doctor.title, locale)}</p>
       <div className="mt-5 grid gap-3">
         <Button asChild><Link href="/book"><CalendarCheck aria-hidden />{t("actions.book")}</Link></Button>
         <Button asChild variant="outline"><a href={settings.whatsappUrl}><MessageCircle aria-hidden />{t("actions.whatsapp")}</a></Button>
