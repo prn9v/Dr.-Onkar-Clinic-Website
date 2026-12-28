@@ -17,6 +17,8 @@ export const settings: Settings = {
   mapQuery: "Janata Complex, Arni Road, Wadgaon, Yavatmal, Maharashtra 445002",
   // CONFIRM: Sunday is not on the flyer and is treated as closed.
   weeklyHours: [1, 2, 3, 4, 5, 6].map((day) => ({ day, open: "11:00", close: "20:00" })),
+  // CONFIRM: slot length and lunch break. These are defaults until the clinic decides.
+  booking: { slotMinutes: 30, minNoticeHours: 2, daysAhead: 14, changeCutoffHours: 2, breaks: [] },
   openingOffer: {
     enabled: false,
     text: {

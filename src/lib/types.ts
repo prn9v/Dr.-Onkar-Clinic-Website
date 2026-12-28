@@ -102,6 +102,17 @@ export interface OpeningHours {
   close: string;
 }
 
+export interface BookingRules {
+  slotMinutes: number;
+  /** A new slot length starts on a date that has no bookings from then on. */
+  nextSlotLength?: { minutes: number; from: string };
+  minNoticeHours: number;
+  daysAhead: number;
+  /** Patients can change or cancel online until this many hours before. */
+  changeCutoffHours: number;
+  breaks: OpeningHours[];
+}
+
 export interface Settings {
   phoneE164: string;
   phoneDisplay: string;
@@ -112,6 +123,7 @@ export interface Settings {
   address: Localized;
   mapQuery: string;
   weeklyHours: OpeningHours[];
+  booking: BookingRules;
   holidayNotice?: Localized;
   openingOffer: { enabled: boolean; startsAt?: Date; endsAt?: Date; text: Localized };
   features: { payments: boolean; video: boolean };

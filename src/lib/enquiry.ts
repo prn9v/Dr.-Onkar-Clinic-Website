@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Accepts 98346 46594, 09834646594 and +91 98346-46594, and returns +919834646594. */
-const mobile = z
+export const mobileNumber = z
   .string()
   .transform((value) => value.replace(/[\s()-]/g, "").replace(/^(\+91|0091|91(?=\d{10}$)|0)/, ""))
   .pipe(z.string().regex(/^[6-9]\d{9}$/))
@@ -11,7 +11,7 @@ const mobile = z
 export const enquirySchema = z.object({
   kind: z.enum(["general", "package"]),
   name: z.string().trim().min(2).max(80),
-  mobile,
+  mobile: mobileNumber,
   city: z.string().trim().max(60),
   startDate: z.union([z.literal(""), z.iso.date()]),
   packageSlug: z.string().max(80),

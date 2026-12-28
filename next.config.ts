@@ -13,7 +13,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Without this, Next.js can pick up a lockfile in a parent folder as the root.
   turbopack: { root: import.meta.dirname },
-  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
+  headers: async () => [
+    { source: "/:path*", headers: securityHeaders },
+    // The address of a booking is its key, so it must not reach other sites or search engines.
+    {
+      source: "/:locale/booking/:path*",
+      headers: [{ key: "Referrer-Policy", value: "no-referrer" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "private, no-store" }],
+    },
+  ],
 };
 
 export default createNextIntlPlugin("./src/i18n/request.ts")(nextConfig);

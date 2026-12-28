@@ -1,0 +1,23 @@
+import { defineConfig } from "@playwright/test";
+
+/** Needs a production build first: npm run build && npm run test:e2e */
+export default defineConfig({
+  testDir: "e2e",
+  fullyParallel: true,
+  workers: 3,
+  timeout: 40_000,
+  reporter: "list",
+  use: {
+    baseURL: "http://localhost:3100",
+    // The installed Chrome, so no separate browser download is needed.
+    channel: "chrome",
+    viewport: { width: 360, height: 760 },
+    timezoneId: "America/New_York", // times must stay in India time on any phone
+  },
+  webServer: {
+    command: "npx tsx scripts/demo.ts start -p 3100",
+    env: { DEMO_DB_PORT: "27117" },
+    url: "http://localhost:3100/en/book",
+    timeout: 60_000,
+  },
+});

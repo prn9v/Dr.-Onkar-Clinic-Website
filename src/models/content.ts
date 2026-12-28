@@ -33,8 +33,12 @@ const publishable = {
 
 
 // Next.js reloads modules in development, and Mongoose refuses to define a model twice.
-export const model = <T>(name: string, definition: SchemaDefinition) =>
-  (mongoose.models[name] ?? mongoose.model(name, new Schema(definition, { timestamps: true }))) as unknown as Model<T>;
+export function model<T>(name: string, definition: SchemaDefinition, addIndexes?: (schema: Schema) => void) {
+  if (mongoose.models[name]) return mongoose.models[name] as unknown as Model<T>;
+  const schema = new Schema(definition, { timestamps: true });
+  addIndexes?.(schema);
+  return mongoose.model(name, schema) as unknown as Model<T>;
+}
 
 export const ConcernModel = model<Concern>("Concern", {
   ...publishable,
@@ -105,6 +109,14 @@ export const SettingsModel = model<Settings & { key: string }>("Settings", {
   address: localized(true),
   mapQuery: { type: String, required: true },
   weeklyHours: [{ _id: false, day: { type: Number, min: 0, max: 6 }, open: String, close: String }],
+  booking: {
+    slotMinutes: { type: Number, min: 5 },
+    nextSlotLength: { type: new Schema({ minutes: Number, from: String }, { _id: false }) },
+    minNoticeHours: Number,
+    daysAhead: Number,
+    changeCutoffHours: Number,
+    breaks: { type: [{ _id: false, day: Number, open: String, close: String }], default: undefined },
+  },
   holidayNotice: localized(),
   openingOffer: { enabled: { type: Boolean, default: false }, startsAt: Date, endsAt: Date, text: localized() },
   features: { payments: { type: Boolean, default: false }, video: { type: Boolean, default: false } },

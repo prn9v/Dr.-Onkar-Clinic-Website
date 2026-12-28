@@ -8,6 +8,7 @@ import { submitEnquiry } from "@/app/actions";
 import { enquirySchema, type EnquiryInput, type EnquiryResult } from "@/lib/enquiry";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
+import { controlStyle, describedBy, Field } from "./ui/field";
 
 type ErrorKey = "name" | "mobile" | "consent" | Extract<EnquiryResult, { ok: false }>["error"];
 type LabelKey =
@@ -22,18 +23,6 @@ export interface EnquiryFormProps {
   defaultPackage?: string;
   /** Privacy notice, rendered on the server. */
   notice: React.ReactNode;
-}
-
-const control = "mt-1 block min-h-[52px] w-full rounded-control border border-muted bg-white px-4 text-body aria-invalid:border-2 aria-invalid:border-brick";
-
-function Field({ id, label, note, error, children }: { id: string; label: string; note?: string; error?: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={id} className="font-medium">{label}{note && <span className="font-normal text-muted"> ({note})</span>}</label>
-      {children}
-      {error && <p id={`${id}-error`} className="mt-1 text-base text-brick">{error}</p>}
-    </div>
-  );
 }
 
 export function EnquiryForm({ kind, labels, errors: messages, packages, defaultPackage = "", notice }: EnquiryFormProps) {
@@ -61,26 +50,25 @@ export function EnquiryForm({ kind, labels, errors: messages, packages, defaultP
     );
   }
 
-  const describe = (id: string, invalid: boolean) => ({ id, "aria-invalid": invalid, "aria-describedby": invalid ? `${id}-error` : undefined });
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       <Field id="enquiry-name" label={labels.name} error={errors.name && messages.name}>
-        <input {...register("name")} {...describe("enquiry-name", !!errors.name)} autoComplete="name" maxLength={80} required className={control} />
+        <input {...register("name")} {...describedBy("enquiry-name", !!errors.name)} autoComplete="name" maxLength={80} required className={controlStyle} />
       </Field>
       <Field id="enquiry-mobile" label={labels.mobile} note={labels.mobileHint} error={errors.mobile && messages.mobile}>
-        <input {...register("mobile")} {...describe("enquiry-mobile", !!errors.mobile)} type="tel" inputMode="tel" autoComplete="tel" required className={control} />
+        <input {...register("mobile")} {...describedBy("enquiry-mobile", !!errors.mobile)} type="tel" inputMode="tel" autoComplete="tel" required className={controlStyle} />
       </Field>
       <Field id="enquiry-city" label={labels.city} note={labels.optional}>
-        <input {...register("city")} id="enquiry-city" autoComplete="address-level2" maxLength={60} className={control} />
+        <input {...register("city")} id="enquiry-city" autoComplete="address-level2" maxLength={60} className={controlStyle} />
       </Field>
       {kind === "package" && (
         <>
           <Field id="enquiry-date" label={labels.startDate} note={labels.optional}>
-            <input {...register("startDate")} id="enquiry-date" type="date" className={control} />
+            <input {...register("startDate")} id="enquiry-date" type="date" className={controlStyle} />
           </Field>
           {packages.length > 0 && (
             <Field id="enquiry-package" label={labels.package}>
-              <select {...register("packageSlug")} id="enquiry-package" className={control}>
+              <select {...register("packageSlug")} id="enquiry-package" className={controlStyle}>
                 <option value="">{labels.packageAny}</option>
                 {packages.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
               </select>
@@ -93,7 +81,7 @@ export function EnquiryForm({ kind, labels, errors: messages, packages, defaultP
       </div>
       <div>
         <label className="flex min-h-12 cursor-pointer items-start gap-3 py-2">
-          <input {...register("consent")} {...describe("enquiry-consent", !!errors.consent)} type="checkbox" required className="mt-0.5 size-6 shrink-0 accent-tulsi" />
+          <input {...register("consent")} {...describedBy("enquiry-consent", !!errors.consent)} type="checkbox" required className="mt-0.5 size-6 shrink-0 accent-tulsi" />
           {labels.consent}
         </label>
         {errors.consent && <p id="enquiry-consent-error" className="text-base text-brick">{messages.consent}</p>}

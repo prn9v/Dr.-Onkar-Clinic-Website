@@ -57,7 +57,9 @@ export const getDoctor = cache(async (): Promise<Doctor> => {
 export const getSettings = cache(async (): Promise<Settings> => {
   if (!hasDb()) return seed.settings;
   await connectDb();
-  return (await SettingsModel.findOne({ key: "clinic" }).lean<Settings>()) ?? seed.settings;
+  const saved = await SettingsModel.findOne({ key: "clinic" }).lean<Settings>();
+  // Settings saved before booking existed have no rules yet.
+  return saved ? { ...saved, booking: { ...seed.settings.booking, ...saved.booking } } : seed.settings;
 });
 
 /** Uncleared videos are returned in local development only, where the page labels them as a preview. */

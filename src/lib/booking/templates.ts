@@ -1,0 +1,42 @@
+import type { Locale } from "@/i18n/routing";
+
+export type MessageKind = "otp" | "confirmation" | "reschedule" | "cancellation" | "reminder";
+
+/**
+ * The same wording is in docs/MESSAGE_TEMPLATES.md for approval, and a test keeps the two equal.
+ * Never add the health concern to a message.
+ */
+export const templates: Record<MessageKind, Record<Locale, string>> = {
+  otp: {
+    mr: "{{code}} हा श्री विश्वमित्र क्लिनिकमधील अपॉइंटमेंटसाठी आपला OTP आहे. तो 5 मिनिटांपर्यंत चालेल. हा कोणालाही सांगू नका.",
+    hi: "{{code}} श्री विश्वमित्र क्लिनिक में अपॉइंटमेंट के लिए आपका OTP है। यह 5 मिनट तक मान्य है। इसे किसी को न बताएँ।",
+    en: "{{code}} is your OTP for an appointment at Shri Vishwamitra Clinic. It is valid for 5 minutes. Do not share it with anyone.",
+  },
+  confirmation: {
+    mr: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकमधील आपली अपॉइंटमेंट निश्चित झाली आहे. दिनांक: {{date}}, वेळ: {{time}}. संदर्भ क्रमांक: {{reference}}. कृपया जुने रिपोर्ट सोबत आणावेत. बदल किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.",
+    hi: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक में आपका अपॉइंटमेंट तय हो गया है। दिनांक: {{date}}, समय: {{time}}. संदर्भ संख्या: {{reference}}. कृपया पुरानी रिपोर्ट साथ लाएँ। बदलने या रद्द करने के लिए: {{link}} धन्यवाद।",
+    en: "Namaskar {{name}}, your appointment at Shri Vishwamitra Clinic is booked. Date: {{date}}, time: {{time}}. Reference: {{reference}}. Please bring your old reports. To change or cancel: {{link}} Thank you.",
+  },
+  reschedule: {
+    mr: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकमधील आपली अपॉइंटमेंट बदलली आहे. नवीन दिनांक: {{date}}, वेळ: {{time}}. संदर्भ क्रमांक: {{reference}}. बदल किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.",
+    hi: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक में आपका अपॉइंटमेंट बदल गया है। नया दिनांक: {{date}}, समय: {{time}}. संदर्भ संख्या: {{reference}}. बदलने या रद्द करने के लिए: {{link}} धन्यवाद।",
+    en: "Namaskar {{name}}, your appointment at Shri Vishwamitra Clinic has been moved. New date: {{date}}, time: {{time}}. Reference: {{reference}}. To change or cancel: {{link}} Thank you.",
+  },
+  cancellation: {
+    mr: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकमधील {{date}} रोजी {{time}} ची आपली अपॉइंटमेंट रद्द झाली आहे. संदर्भ क्रमांक: {{reference}}. नवीन अपॉइंटमेंटसाठी कृपया क्लिनिकशी संपर्क करा.",
+    hi: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक में {{date}} को {{time}} का आपका अपॉइंटमेंट रद्द हो गया है। संदर्भ संख्या: {{reference}}. नए अपॉइंटमेंट के लिए कृपया क्लिनिक से संपर्क करें।",
+    en: "Namaskar {{name}}, your appointment at Shri Vishwamitra Clinic on {{date}} at {{time}} has been cancelled. Reference: {{reference}}. Please contact the clinic for a new appointment.",
+  },
+  reminder: {
+    mr: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकमधील आपली अपॉइंटमेंट {{date}} रोजी {{time}} वाजता आहे. कृपया जुने रिपोर्ट सोबत आणावेत. बदल किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.",
+    hi: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक में आपका अपॉइंटमेंट {{date}} को {{time}} बजे है। कृपया पुरानी रिपोर्ट साथ लाएँ। बदलने या रद्द करने के लिए: {{link}} धन्यवाद।",
+    en: "Namaskar {{name}}, your appointment at Shri Vishwamitra Clinic is on {{date}} at {{time}}. Please bring your old reports. To change or cancel: {{link}} Thank you.",
+  },
+};
+
+export const renderTemplate = (kind: MessageKind, locale: Locale, values: Record<string, string>) =>
+  templates[kind][locale].replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
+    const value = values[key];
+    if (value === undefined) throw new Error(`Message "${kind}" needs a value for ${key}`);
+    return value;
+  });

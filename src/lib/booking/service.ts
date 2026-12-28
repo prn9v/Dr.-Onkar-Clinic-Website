@@ -1,0 +1,253 @@
+import "server-only";
+import { randomInt } from "node:crypto";
+import { PRIVACY_NOTICE_VERSION } from "@/data/policies";
+import { getConcerns, getDoctor, getSettings } from "@/lib/content";
+import { keyedHash, readToken, safeEqual, signToken } from "@/lib/crypto";
+import { connectDb } from "@/lib/db";
+import { allowAttempt } from "@/lib/rate-limit";
+import { HOUR, MINUTE } from "@/lib/time";
+import { AppointmentModel, ClosureModel, OtpChallengeModel, PatientModel, type Appointment } from "@/models/booking";
+import { deliver, isBookingReady, isTestMode } from "./messaging";
+import { manageToken, notify } from "./notify";
+import { holdSchema, OTHER_CONCERN } from "./schema";
+import { bookingRange, buildAvailability, nearestSlots, slotMinutesOn, type DayView, type SlotView } from "./slots";
+
+const HOLD_MS = 10 * MINUTE;
+const OTP_MS = 5 * MINUTE;
+const OTP_ATTEMPTS = 5;
+export const RESEND_MS = 30_000;
+
+type Fail<E extends string> = { ok: false; error: E };
+type Taken = { ok: false; error: "taken"; alternatives: SlotView[] };
+export type HoldResult = { ok: true; hold: string; testCode?: string } | Taken | Fail<"invalid" | "rate" | "unavailable">;
+export type ResendResult = { ok: true; testCode?: string } | Fail<"wait" | "rate" | "expired" | "unavailable">;
+export type ConfirmResult = { ok: true; token: string } | { ok: false; error: "wrong"; left: number } | Fail<"locked" | "expired" | "unavailable">;
+export type ChangeResult = { ok: true } | Taken | Fail<"late" | "gone" | "unavailable">;
+
+const fail = <E extends string>(error: E): Fail<E> => ({ ok: false, error });
+const isDuplicate = (error: unknown, field: string) => {
+  const e = error as { code?: number; keyPattern?: Record<string, unknown> };
+  return e?.code === 11000 && Boolean(e.keyPattern && field in e.keyPattern);
+};
+
+async function ready() {
+  await connectDb();
+  // The unique index must exist before the first booking.
+  await AppointmentModel.init();
+}
+
+export async function getAvailability(now = new Date(), except?: string): Promise<DayView[]> {
+  await ready();
+  const [settings, doctor] = await Promise.all([getSettings(), getDoctor()]);
+  const range = bookingRange(now, settings.booking);
+  const inRange = { startAt: { $lt: range.endAt }, endAt: { $gt: range.startAt } };
+  const [closures, booked] = await Promise.all([
+    ClosureModel.find({ ...inRange, doctorId: { $in: [null, doctor.slug] } }).lean(),
+    AppointmentModel.find({
+      ...inRange, doctorId: doctor.slug, occupiesSlot: true, ...(except && { _id: { $ne: except } }),
+      $or: [{ status: { $ne: "held" } }, { holdExpiresAt: { $gt: now } }],
+    }).select("startAt endAt").lean(),
+  ]);
+  return buildAvailability({ now, hours: settings.weeklyHours, rules: settings.booking, closures, booked });
+}
+
+const releaseHold = (id: string) =>
+  AppointmentModel.updateOne({ _id: id, status: "held" }, { status: "expired", occupiesSlot: false });
+
+/** An expired hold still sits in the unique index until this runs. */
+const freeExpiredHold = (doctorId: string, startAt: Date, now: Date) =>
+  AppointmentModel.updateMany({ doctorId, startAt, status: "held", holdExpiresAt: { $lte: now } }, { status: "expired", occupiesSlot: false });
+
+/** Finds the slot in the live list, which checks the grid, the notice, leave and overlaps in one place. */
+async function findSlot(startAt: string, now: Date, except?: string) {
+  const iso = new Date(startAt).toISOString();
+  const [days, settings] = await Promise.all([getAvailability(now, except), getSettings()]);
+  const day = days.find((d) => d.slots.some((s) => s.startAt === iso));
+  if (!day) return { days, slot: null };
+  const start = new Date(iso);
+  return { days, slot: { startAt: start, endAt: new Date(start.getTime() + slotMinutesOn(settings.booking, day.date) * MINUTE) } };
+}
+
+const taken = async (startAt: string, now: Date, except?: string): Promise<Taken> =>
+  ({ ok: false, error: "taken", alternatives: nearestSlots(await getAvailability(now, except), startAt) });
+
+const newReference = () => `SV-${Array.from({ length: 6 }, () => "23456789ABCDEFGHJKMNPQRSTUVWXYZ"[randomInt(31)]).join("")}`;
+
+export async function createHold(input: unknown, ip: string, now = new Date()): Promise<HoldResult> {
+  if (!isBookingReady()) return fail("unavailable");
+  const parsed = holdSchema.safeParse(input);
+  if (!parsed.success || parsed.data.details.website) return fail("invalid");
+  const { concern, startAt, locale, details, previousHold } = parsed.data;
+  if (concern !== OTHER_CONCERN && !(await getConcerns()).some((c) => c.slug === concern)) return fail("invalid");
+
+  await ready();
+  const allowed = await Promise.all([
+    allowAttempt("hold-ip", ip, 30, HOUR, now.getTime()),
+    allowAttempt("hold-mobile", details.mobile, 6, HOUR, now.getTime()),
+  ]);
+  if (allowed.includes(false)) return fail("rate");
+
+  const previous = readToken("hold", previousHold);
+  if (previous) await releaseHold(previous.id);
+
+  const { slug: doctorId } = await getDoctor();
+  const { slot } = await findSlot(startAt, now);
+  if (!slot) return taken(startAt, now);
+  await freeExpiredHold(doctorId, slot.startAt, now);
+
+  const consent = (purpose: string, granted: boolean) => ({ purpose, granted, noticeVersion: PRIVACY_NOTICE_VERSION, at: now });
+  const patient = await PatientModel.create({
+    name: details.patientName, mobileE164: details.mobile, age: details.age, ageRecordedAt: now,
+    consents: [consent("booking", true), consent("marketing", details.marketing)],
+  });
+
+  const insert = () => AppointmentModel.create({
+    ...slot, reference: newReference(), doctorId, patientId: patient._id, concernId: concern, mode: "clinic", locale,
+    bookedBy: details.forSomeoneElse ? details.bookedBy : undefined,
+    accompanyingAdult: details.accompanyingAdult || undefined,
+    status: "held", occupiesSlot: true, holdExpiresAt: new Date(now.getTime() + HOLD_MS),
+  });
+  try {
+    const held = await insert().catch((error: unknown) => {
+      if (isDuplicate(error, "reference")) return insert();
+      throw error;
+    });
+    const id = held._id.toString();
+    const sent = await sendOtp(id, details.mobile, locale, now);
+    if (!sent.ok) {
+      await releaseHold(id);
+      return fail(sent.error === "rate" ? "rate" : "unavailable");
+    }
+    return { ok: true, hold: signToken("hold", id), testCode: sent.testCode };
+  } catch (error) {
+    if (!isDuplicate(error, "startAt")) throw error;
+    await PatientModel.deleteOne({ _id: patient._id });
+    return taken(startAt, now);
+  }
+}
+
+async function sendOtp(appointmentId: string, mobile: string, locale: Appointment["locale"], now: Date): Promise<ResendResult> {
+  if (!(await allowAttempt("otp-mobile", mobile, 8, HOUR, now.getTime()))) return fail("rate");
+  const code = String(randomInt(1_000_000)).padStart(6, "0");
+  await OtpChallengeModel.init();
+  try {
+    // With a recent code the filter finds nothing, the insert hits the unique index, and the caller has to wait.
+    await OtpChallengeModel.updateOne(
+      { appointmentId, lastSentAt: { $lte: new Date(now.getTime() - RESEND_MS) } },
+      { $set: {
+        purpose: "booking", mobileHash: keyedHash("mobile", mobile), codeHash: keyedHash("otp", `${appointmentId}:${code}`),
+        attempts: 0, lastSentAt: now, expiresAt: new Date(now.getTime() + OTP_MS),
+      } },
+      { upsert: true },
+    );
+  } catch (error) {
+    if (isDuplicate(error, "appointmentId")) return fail("wait");
+    throw error;
+  }
+  if (!(await deliver({ to: mobile, kind: "otp", locale, values: { code } }))) return fail("unavailable");
+  return { ok: true, testCode: isTestMode() ? code : undefined };
+}
+
+export async function resendOtp(hold: unknown, ip: string, now = new Date()): Promise<ResendResult> {
+  const token = readToken("hold", hold);
+  if (!token) return fail("expired");
+  await ready();
+  if (!(await allowAttempt("otp-ip", ip, 30, HOUR, now.getTime()))) return fail("rate");
+  const held = await AppointmentModel.findOne({ _id: token.id, status: "held", holdExpiresAt: { $gt: now } }).lean<Appointment>();
+  const patient = held && (await PatientModel.findById(held.patientId).lean<{ mobileE164: string }>());
+  if (!held || !patient) return fail("expired");
+  return sendOtp(token.id, patient.mobileE164, held.locale, now);
+}
+
+export async function confirmHold(hold: unknown, code: unknown, now = new Date()): Promise<ConfirmResult> {
+  const token = readToken("hold", hold);
+  if (!token) return fail("expired");
+  await ready();
+  // Count the attempt before looking at the code, so that parallel guesses cannot pass the limit.
+  const challenge = await OtpChallengeModel.findOneAndUpdate(
+    { appointmentId: token.id, purpose: "booking", expiresAt: { $gt: now }, attempts: { $lt: OTP_ATTEMPTS } },
+    { $inc: { attempts: 1 } },
+    { returnDocument: "after" },
+  ).lean();
+  if (!challenge) {
+    const locked = await OtpChallengeModel.exists({ appointmentId: token.id, expiresAt: { $gt: now } });
+    return fail(locked ? "locked" : "expired");
+  }
+  if (typeof code !== "string" || !safeEqual(challenge.codeHash, keyedHash("otp", `${token.id}:${code}`))) {
+    const left = OTP_ATTEMPTS - challenge.attempts;
+    return left > 0 ? { ok: false, error: "wrong", left } : fail("locked");
+  }
+  const confirmed = await AppointmentModel.findOneAndUpdate(
+    { _id: token.id, status: "held", occupiesSlot: true, holdExpiresAt: { $gt: now } },
+    { $set: { status: "confirmed" }, $unset: { holdExpiresAt: 1 } },
+    { returnDocument: "after" },
+  ).lean<Appointment>();
+  if (!confirmed) return fail("expired");
+  await OtpChallengeModel.deleteOne({ appointmentId: token.id });
+  await notify("confirmation", confirmed);
+  return { ok: true, token: manageToken(confirmed) };
+}
+
+export interface BookingView {
+  reference: string;
+  startAt: string;
+  endAt: string;
+  status: Exclude<Appointment["status"], "held" | "expired">;
+  /** False once the time for online changes has passed. */
+  canChange: boolean;
+}
+
+const changeDeadline = async (now: Date) => new Date(now.getTime() + (await getSettings()).booking.changeCutoffHours * HOUR);
+
+/** Only reads. Opening the link changes nothing. */
+export async function getBooking(tokenText: unknown, now = new Date()): Promise<BookingView | null> {
+  const token = readToken("manage", tokenText);
+  if (!token) return null;
+  await ready();
+  const found = await AppointmentModel.findOne({ _id: token.id, tokenVersion: token.version, status: { $nin: ["held", "expired"] } }).lean<Appointment>();
+  if (!found) return null;
+  return {
+    reference: found.reference, startAt: found.startAt.toISOString(), endAt: found.endAt.toISOString(),
+    status: found.status as BookingView["status"],
+    canChange: found.status === "confirmed" && found.startAt > (await changeDeadline(now)),
+  };
+}
+
+async function changeBooking(tokenText: unknown, now: Date, update: object) {
+  const token = readToken("manage", tokenText);
+  if (!token) return null;
+  return AppointmentModel.findOneAndUpdate(
+    { _id: token.id, tokenVersion: token.version, status: "confirmed", startAt: { $gt: await changeDeadline(now) } },
+    update,
+    { returnDocument: "after" },
+  ).lean<Appointment>();
+}
+
+const whyUnchanged = async (token: unknown, now: Date) => fail((await getBooking(token, now))?.status === "confirmed" ? "late" : "gone");
+
+export async function cancelBooking(token: unknown, now = new Date()): Promise<ChangeResult> {
+  await ready();
+  const cancelled = await changeBooking(token, now, { status: "cancelled", occupiesSlot: false });
+  if (!cancelled) return whyUnchanged(token, now);
+  await notify("cancellation", cancelled);
+  return { ok: true };
+}
+
+/** One update of the same record: if the new slot is taken, nothing changes and the old one stays booked. */
+export async function rescheduleBooking(tokenText: unknown, startAt: unknown, now = new Date()): Promise<ChangeResult> {
+  await ready();
+  const id = readToken("manage", tokenText)?.id;
+  if (!id || typeof startAt !== "string" || Number.isNaN(Date.parse(startAt))) return fail("gone");
+  const { slot } = await findSlot(startAt, now, id);
+  if (!slot) return taken(startAt, now, id);
+  await freeExpiredHold((await getDoctor()).slug, slot.startAt, now);
+  try {
+    const moved = await changeBooking(tokenText, now, { $set: { ...slot, reminder: { state: "pending", attempts: 0 } } });
+    if (!moved) return whyUnchanged(tokenText, now);
+    await notify("reschedule", moved);
+    return { ok: true };
+  } catch (error) {
+    if (isDuplicate(error, "startAt")) return taken(startAt, now, id);
+    throw error;
+  }
+}

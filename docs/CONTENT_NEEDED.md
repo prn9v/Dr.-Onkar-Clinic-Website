@@ -24,15 +24,21 @@ Then set `consentOnFile` and `contentReviewed` to `true`, and host the files som
 
 ## Clinic
 
-- [ ] Original logo file (the name is shown as text)
+- [ ] Original logo file (the name is shown as text, and the browser tab has a plain green tile)
 - [ ] Photos: reception, consulting room, Panchakarma room, herbs
 - [ ] Google Maps pin, Place ID and parking details (the map searches for the address for now)
-- [ ] Sunday closure (shown as closed), lunch break, slot length
+- [ ] Sunday closure (shown as closed), lunch break and slot length. Booking uses 30 minutes and no break until confirmed
+- [ ] Booking rules: 2 hours of notice, 14 days ahead, online changes until 2 hours before
 - [ ] Instagram name. The flyer prints `shri_vishwamitra_ayurved`; the clinic's own videos show `shree_vishwamitra_ayurved`. The site uses the second
 - [ ] Nagpur and Pune addresses and visiting days, if active
 - [ ] Licence position for in-house medicines (mentioned on the home page, no sale)
 - [ ] Opening offer: dates and rates (switched off)
 - [ ] Domain name, owned by the clinic
+
+## Messages: needed before booking can open to the public
+
+- [ ] A WhatsApp Business account, and Meta's approval of the templates in [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md)
+- [ ] An SMS provider and DLT registration, as the second way to send the OTP
 
 ## Treatments and conditions
 
@@ -50,7 +56,7 @@ Then set `consentOnFile` and `contentReviewed` to `true`, and host the files som
 
 ## Lawyer's approval needed before launch
 
-- [ ] Privacy and terms pages (`src/data/policies.ts`), including how long enquiries are kept, which the text does not say yet
+- [ ] Privacy and terms pages (`src/data/policies.ts`), including how long enquiries and appointments are kept, which the text does not say yet
 
 ## Text
 

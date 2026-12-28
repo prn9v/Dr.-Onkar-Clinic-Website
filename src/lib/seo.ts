@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { getPathname } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
+import { SITE_URL } from "./site";
 import type { Doctor, Settings } from "./types";
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+export { SITE_URL };
 
 export const absoluteUrl = (locale: Locale, href = "/") => SITE_URL + getPathname({ locale, href });
 

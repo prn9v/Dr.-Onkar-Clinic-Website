@@ -6,7 +6,7 @@ const PERIODS: Record<"mr" | "hi", [until: number, word: string][]> = {
   hi: [[12, "सुबह"], [16, "दोपहर"], [19, "शाम"], [24, "रात"]],
 };
 
-function formatTime(time: string, locale: Locale) {
+export function formatTime(time: string, locale: Locale) {
   const [hour = 0, minute = 0] = time.split(":").map(Number);
   const clock = `${hour % 12 || 12}${minute || locale === "en" ? `:${String(minute).padStart(2, "0")}` : ""}`;
   if (locale === "en") return `${clock} ${hour < 12 ? "am" : "pm"}`;

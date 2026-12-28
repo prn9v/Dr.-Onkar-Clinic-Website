@@ -12,6 +12,8 @@ npm run dev
 
 Open http://localhost:3000. No database or API key is needed: without `MONGODB_URI` the site reads the seed data in `src/data`.
 
+Booking needs a database. To try it without setting one up, run `npm run demo`: the whole site with a temporary database, test OTPs on the screen, and everything thrown away when you stop it.
+
 To use MongoDB, copy `.env.example` to `.env.local`, fill in `MONGODB_URI` and `APP_SECRET`, and run `npm run db:seed`.
 The seed adds missing records only. It never overwrites existing ones.
 
@@ -20,8 +22,10 @@ The seed adds missing records only. It never overwrites existing ones.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Local site |
+| `npm run demo` | Local site with booking and a temporary database |
 | `npm run check` | Type-check, lint, tests and production build |
 | `npm test` | Tests. The first run downloads a MongoDB binary for the database tests |
+| `npm run test:e2e` | Books, moves and cancels in Chrome at 360 px, in all three languages. Run `npm run build` first |
 | `npm run db:seed` | Add missing seed records to MongoDB |
 
 ## Where things are
@@ -41,6 +45,16 @@ The seed adds missing records only. It never overwrites existing ones.
 - Without `MONGODB_URI`, `npm run dev` accepts an enquiry and discards it. In production the form shows an error and asks the visitor to call.
 - Each mobile can send three an hour and each IP address ten. The IP address comes from `x-real-ip` or `x-forwarded-for`, so host the site where the platform sets these itself, as Vercel does.
 
+## Booking
+
+- Without a database, `APP_SECRET` and a way to send the OTP, `/book` shows the clinic's phone and WhatsApp instead. So a public site cannot open booking by accident while messages are mocked.
+- **Messages are mocked.** The OTP is shown on the screen and WhatsApp messages are only noted in the terminal. To go live, get the texts in [docs/MESSAGE_TEMPLATES.md](docs/MESSAGE_TEMPLATES.md) approved, then add the real senders in `src/lib/booking/messaging.ts`.
+- A slot is held for 10 minutes while the patient enters the OTP. A unique index in MongoDB makes a double booking impossible.
+- Hours, slot length, breaks, notice and the number of days are in the `settings` record (first values in `src/data/clinic.ts`). Leave is a record in `closures`. Both get screens in phase 4.
+- Until phase 4, appointments can only be read in the database, in `appointments` and `patients`.
+- Patients can move or cancel from their private link until two hours before. Opening the link never changes anything.
+- `vercel.json` calls `/api/cron/reminders` every day at 10:00 in India for the next day's appointments. It needs `CRON_SECRET`. The same job deletes the details of people who did not finish booking, after a day.
+
 ## Publishing rules
 
 - A record is public only when `status` is `published` **and** `legalStatus` is `publish`.
@@ -54,6 +68,6 @@ The seed adds missing records only. It never overwrites existing ones.
 
 - [x] Phase 1, Foundation: tokens, fonts, languages, database, seed data, header, footer, bottom bar, home page
 - [x] Phase 2, Content: treatments, concerns, doctor, clinic, contact, packages, quiz, SEO
-- [ ] Phase 3, Booking: slots, holds, OTP, manage link, reminders
+- [x] Phase 3, Booking: slots, holds, OTP, manage link, reminders (messages mocked)
 - [ ] Phase 4, Admin
 - [ ] Phase 5, Launch: video consultation, reviews, blog, accessibility, performance and security review
