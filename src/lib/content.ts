@@ -4,10 +4,10 @@ import { join } from "node:path";
 import { cache } from "react";
 import * as seed from "@/data/clinic";
 import { concerns as seedConcerns } from "@/data/concerns";
-import { ConcernModel, DoctorModel, PatientVideoModel, SettingsModel, TreatmentModel } from "@/models/content";
+import { ConcernModel, DoctorModel, PackageModel, PatientVideoModel, SettingsModel, TreatmentModel } from "@/models/content";
 import { connectDb } from "./db";
-import { isPublic, isVideoCleared, PUBLIC_FILTER } from "./publishing";
-import type { Concern, Doctor, PatientVideo, Settings, Treatment } from "./types";
+import { isPackagePublic, isPreviewable, isPublic, isTreatmentPublic, isVideoCleared, PUBLIC_FILTER } from "./publishing";
+import type { CarePackage, Concern, Doctor, PatientVideo, Publishable, Settings, Treatment } from "./types";
 
 /**
  * Every public page reads content through this file, which returns only cleared records.
@@ -22,10 +22,31 @@ export const getConcerns = cache(async (): Promise<Concern[]> => {
 });
 
 export const getTreatments = cache(async (): Promise<Treatment[]> => {
-  if (!hasDb()) return seed.treatments.filter(isPublic);
+  if (!hasDb()) return seed.treatments.filter(isTreatmentPublic);
   await connectDb();
-  return TreatmentModel.find(PUBLIC_FILTER).sort({ order: 1 }).lean<Treatment[]>();
+  return (await TreatmentModel.find(PUBLIC_FILTER).sort({ order: 1 }).lean<Treatment[]>()).filter(isTreatmentPublic);
 });
+
+export const getPackages = cache(async (): Promise<CarePackage[]> => {
+  if (!hasDb()) return seed.packages.filter(isPackagePublic);
+  await connectDb();
+  return (await PackageModel.find(PUBLIC_FILTER).sort({ days: 1 }).lean<CarePackage[]>()).filter(isPackagePublic);
+});
+
+/**
+ * For the treatment and package pages only: public records, plus unconfirmed drafts in local development.
+ * The pages label a draft. The home page, the sitemap and the forms must use the functions above.
+ */
+export const getTreatmentsWithPreview = cache(async () => withPreview(await getTreatments(), seed.treatments));
+export const getPackagesWithPreview = cache(async () => withPreview(await getPackages(), seed.packages));
+
+function withPreview<T extends Publishable>(cleared: T[], drafts: T[]) {
+  const known = new Set(cleared.map((item) => item.slug));
+  return [
+    ...cleared.map((item) => ({ ...item, preview: false })),
+    ...drafts.filter((item) => isPreviewable(item) && !known.has(item.slug)).map((item) => ({ ...item, preview: true })),
+  ];
+}
 
 export const getDoctor = cache(async (): Promise<Doctor> => {
   if (!hasDb()) return seed.doctor;

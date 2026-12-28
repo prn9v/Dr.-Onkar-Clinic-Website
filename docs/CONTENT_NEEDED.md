@@ -42,6 +42,16 @@ Then set `consentOnFile` and `contentReviewed` to `true`, and host the files som
 - [ ] Suvarnaprashan: age limits, safety information and dates (`HOLD`, not on the site)
 - [ ] Whether to cover stress and sleep, which is not on the flyer
 
+## Doctor's approval needed before launch
+
+- [ ] The four concern pages (`src/data/concern-details.ts`). Each page says that the doctor has not reviewed it until `reviewedBy` and `reviewedAt` are set in `src/data/concerns.ts`
+- [ ] The ten quiz questions, descriptions and tips (`src/data/quiz.ts`, then set `QUIZ_APPROVED` to `true`)
+- [ ] The short descriptions of the eight therapies (`src/data/clinic.ts`, drafts)
+
+## Lawyer's approval needed before launch
+
+- [ ] Privacy and terms pages (`src/data/policies.ts`), including how long enquiries are kept, which the text does not say yet
+
 ## Text
 
-- [ ] A fluent Marathi and a fluent Hindi reader check `src/messages/mr.json` and `hi.json`
+- [ ] A fluent Marathi and a fluent Hindi reader check `src/messages/mr.json` and `hi.json`, the concern pages, the quiz and the policies

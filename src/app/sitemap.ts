@@ -1,12 +1,26 @@
 import type { MetadataRoute } from "next";
-import { routing } from "@/i18n/routing";
+import { routing, type Locale } from "@/i18n/routing";
+import { getConcerns, getDoctor, getPackages, getTreatments } from "@/lib/content";
+import { isTranslated } from "@/lib/localize";
 import { absoluteUrl, languageAlternates } from "@/lib/seo";
+import type { Translated } from "@/lib/types";
 
-/** Finished pages only. Add content pages here through src/lib/content.ts, which returns cleared records only. */
-const PAGES = ["/"];
+export const revalidate = 300;
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  return PAGES.flatMap((href) =>
-    routing.locales.map((locale) => ({ url: absoluteUrl(locale, href), alternates: { languages: languageAlternates(href) } })),
+const PAGES = ["/", "/treatments", "/concerns", "/packages", "/prakriti", "/clinic", "/contact"];
+
+/** Content comes from the cleared lists only. A language is left out when a page has no translation in it. */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [concerns, treatments, packages, doctor] = await Promise.all([getConcerns(), getTreatments(), getPackages(), getDoctor()]);
+  const item = (href: string, value?: Translated<unknown>) => ({ href, locales: routing.locales.filter((l) => isTranslated(value, l)) });
+  const entries: { href: string; locales: readonly Locale[] }[] = [
+    ...PAGES.map((href) => ({ href, locales: routing.locales })),
+    { href: `/doctors/${doctor.slug}`, locales: routing.locales },
+    ...concerns.map((c) => item(`/concerns/${c.slug}`, c.detail)),
+    ...treatments.map((c) => item(`/treatments/${c.slug}`, c.whoShouldAvoid)),
+    ...packages.map((c) => item(`/packages/${c.slug}`, c.whoShouldAvoid)),
+  ];
+  return entries.flatMap(({ href, locales }) =>
+    locales.map((locale) => ({ url: absoluteUrl(locale, href), alternates: { languages: languageAlternates(href, locales) } })),
   );
 }

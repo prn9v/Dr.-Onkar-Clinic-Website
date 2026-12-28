@@ -5,20 +5,15 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { routing } from "@/i18n/routing";
-import { getConcerns, getSettings } from "@/lib/content";
+import { getSettings } from "@/lib/content";
 import { UPCOMING_ROUTES } from "@/lib/nav";
 
 export const metadata: Metadata = { robots: { index: false } };
 
-async function isUpcoming(rest: string[]) {
-  if (UPCOMING_ROUTES.has(`/${rest.join("/")}`)) return true;
-  // Checked against public records only, so a held condition's address is a plain 404.
-  return rest.length === 2 && rest[0] === "concerns" && (await getConcerns()).some((c) => c.slug === rest[1]);
-}
 
 export default async function UpcomingPage({ params }: PageProps<"/[locale]/[...rest]">) {
   const { locale, rest } = await params;
-  if (!hasLocale(routing.locales, locale) || !(await isUpcoming(rest))) notFound();
+  if (!hasLocale(routing.locales, locale) || !UPCOMING_ROUTES.has(`/${rest.join("/")}`)) notFound();
   setRequestLocale(locale);
   const [t, settings] = await Promise.all([getTranslations(), getSettings()]);
   const booking = rest[0] === "book";

@@ -96,5 +96,97 @@
   "footer": {
     "disclaimer": "This is general information, not medical advice. In an emergency, go to the nearest hospital or call 108.",
     "contact": "Contact", "pages": "Pages", "privacy": "Privacy", "terms": "Terms", "instagram": "Clinic on Instagram"
-  }
+  },
+  "common": {
+    "breadcrumb": "You are here", "home": "Home",
+    "draft": "Draft preview. Visitors to the live site cannot see this page.",
+    "awaitingReview": "This page gives general information. The doctor has not reviewed it yet.",
+    "reviewed": "Reviewed by {name}, {date}",
+    "fallback": "This page is not available in English yet, so it is shown in Marathi.",
+    "toConfirm": "To be confirmed by the doctor",
+    "keepMedicines": "Do not stop prescribed medicines without speaking to your doctor.",
+    "consultFirst": "A consultation is required before Panchakarma.",
+    "faq": "Common questions", "bookTitle": "Talk to the doctor", "details": "See details"
+  },
+  "treatmentsPage": {
+    "metaTitle": "Ayurvedic treatments and Panchakarma in Yavatmal",
+    "metaDescription": "How Ayurvedic treatment works at Shri Vishwamitra clinic, Yavatmal: consultation, pulse examination, Panchakarma, medicines, diet and yoga guidance.",
+    "title": "Treatments", "lead": "Every treatment begins with a consultation. The doctor suggests only what suits your health.",
+    "offer": "What the clinic provides",
+    "services": {
+      "consultation": { "title": "Ayurvedic consultation", "text": "Diagnosis, treatment and guidance. This is where everyone starts." },
+      "pulse": { "title": "Pulse examination", "text": "Part of the traditional assessment. It does not replace laboratory tests." },
+      "panchakarma": { "title": "Panchakarma", "text": "Classical therapies in the clinic's own equipped department, after a consultation." },
+      "guidance": { "title": "Yoga and diet guidance", "text": "Given alongside treatment, to fit your daily life." },
+      "medicines": { "title": "In-house medicines", "text": "Some medicines are prepared at the clinic and given after a consultation." }
+    },
+    "therapies": "Panchakarma therapies",
+    "empty": "The doctor is confirming the list of therapies. Please call or send a WhatsApp message to ask about one.",
+    "about": "What it is", "suits": "Who it may suit", "avoid": "Who should avoid it or ask first", "duration": "Session length",
+    "steps": "What happens", "afterwards": "What to expect afterwards", "price": "Price", "related": "Related concerns",
+    "itemDescription": "{name} at Shri Vishwamitra clinic, Yavatmal: what it is, who should avoid it and what to expect."
+  },
+  "concernsPage": {
+    "metaTitle": "Health concerns we see in Yavatmal",
+    "metaDescription": "Joint, back and neck pain, digestion and acidity, skin, and hair and scalp: how the Ayurvedic doctor at Shri Vishwamitra clinic, Yavatmal, assesses them.",
+    "title": "Concerns", "lead": "Read about common signs, daily care and when to seek urgent help. Then talk to the doctor about your own case.",
+    "about": "About this problem", "signs": "Common signs", "assess": "How the clinic assesses it", "options": "Treatments that may be considered",
+    "routine": "Diet and routine", "urgent": "When to seek urgent medical care", "urgentLead": "Go to the nearest hospital or call 108 if you have:",
+    "itemTitle": "{name}: Ayurvedic care in Yavatmal",
+    "itemDescription": "{name}: common signs, how the Ayurvedic doctor in Yavatmal assesses it, daily care and when to seek urgent help."
+  },
+  "doctorPage": {
+    "metaTitle": "Dr. Onkar A. Kondolikar, Ayurvedic doctor in Yavatmal",
+    "metaDescription": "Dr. Onkar A. Kondolikar, Ayurvedacharya and Panchakarma specialist, sees patients on Arni Road, Yavatmal, Monday to Saturday.",
+    "approach": "Approach", "timings": "Timings", "details": "Details", "experience": "Experience",
+    "missing": "Shown on your computer only. Hidden on the live site until the clinic supplies: degree, council and registration number, experience, languages, fee."
+  },
+  "packagesPage": {
+    "metaTitle": "Panchakarma packages in Yavatmal",
+    "metaDescription": "Ask about Panchakarma at Shri Vishwamitra clinic, Yavatmal. A consultation with the doctor comes before any therapy.",
+    "title": "Panchakarma packages", "lead": "Panchakarma is planned over several days. The doctor decides the therapies and the number of days after examining you.",
+    "empty": "The doctor is preparing the package details. Send an enquiry and the clinic will contact you.",
+    "days": "{days} days", "suits": "Who it may suit", "avoid": "Who should avoid it", "schedule": "Daily schedule", "included": "What is included",
+    "preparation": "Preparation", "aftercare": "Aftercare", "price": "Price", "askPrice": "Ask for the price",
+    "enquire": "Ask about Panchakarma", "enquireText": "The clinic will call you back. This is an enquiry, not a booking.",
+    "itemDescription": "{name} at Shri Vishwamitra clinic, Yavatmal: what is included, preparation, aftercare and who should avoid it."
+  },
+  "clinicPage": {
+    "metaTitle": "About the clinic: Ayurveda and Panchakarma in Yavatmal",
+    "metaDescription": "Shri Vishwamitra Ayurved & Panchakarma Clinic at Janata Complex, Arni Road, Yavatmal: facilities, rooms and opening hours.",
+    "title": "About the clinic", "lead": "Shri Vishwamitra is an Ayurvedic clinic with an equipped Panchakarma department, at Janata Complex on Arni Road, Yavatmal.",
+    "care": "The clinic focuses on long-standing health problems. Care follows classical Ayurvedic methods, with time to listen, read your old reports and explain the plan.",
+    "facilities": "Facilities"
+  },
+  "contactPage": {
+    "metaTitle": "Contact and directions: Ayurvedic clinic, Arni Road, Yavatmal",
+    "metaDescription": "Address, phone, WhatsApp, hours and directions for Shri Vishwamitra Ayurved & Panchakarma Clinic, Janata Complex, Arni Road, Yavatmal 445002.",
+    "title": "Contact", "lead": "For the quickest answer, call or send a WhatsApp message.",
+    "parking": "Parking", "parkingText": "Please ask the clinic about parking when you call.",
+    "formTitle": "Ask the clinic to call you"
+  },
+  "form": {
+    "name": "Your name", "mobile": "Mobile number", "mobileHint": "10 digits", "city": "Town or city", "startDate": "Preferred start date", "optional": "optional",
+    "package": "Package", "packageAny": "Not decided yet",
+    "consent": "The clinic may contact me about this enquiry.",
+    "notice": "We use these details only to answer you. Please do not write about your illness here. To withdraw consent or have your details deleted, call or email the clinic.",
+    "privacyLink": "Read the privacy notice",
+    "submit": "Send enquiry", "sending": "Sending…",
+    "successTitle": "Your enquiry has been sent", "successText": "The clinic will contact you on your mobile. This is not an appointment yet.",
+    "errors": {
+      "name": "Please write your name.", "mobile": "Please write a 10-digit mobile number.", "consent": "Please tick this box so that the clinic can contact you.",
+      "invalid": "Please check the details and try again.", "rate": "Too many enquiries were sent. Please try again later, or call the clinic.",
+      "unavailable": "Your enquiry could not be sent. Please call or send a WhatsApp message."
+    }
+  },
+  "quiz": {
+    "metaTitle": "Prakriti quiz: vata, pitta or kapha",
+    "metaDescription": "Ten short questions about your natural constitution in Ayurveda. No login and no contact details. For learning, not for diagnosis.",
+    "title": "Know your prakriti", "lead": "Ten questions, about one minute. Choose what has been true for most of your life. Your answers are not stored.",
+    "awaiting": "The doctor has not reviewed these questions yet.",
+    "start": "Start", "back": "Back", "restart": "Start again", "progress": "Question {number} of {total}",
+    "result": "Your prakriti", "mixed": "This is a mixed type.", "tips": "General tips for your routine",
+    "share": "Share on WhatsApp", "shareText": "My Ayurvedic prakriti: {type}. Find yours:", "discuss": "Discuss this with Dr. Kondolikar"
+  },
+  "policy": { "draft": "Draft for legal review" }
 }

@@ -11,6 +11,23 @@ export interface Publishable {
   legalStatus: LegalStatus;
 }
 
+export interface Faq { q: string; a: string }
+
+export interface ConcernDetail {
+  intro: string;
+  signs: string[];
+  options: string;
+  routine: string[];
+  /** When to seek urgent medical care. Every concern page must have this. */
+  urgent: string[];
+  faqs: Faq[];
+}
+
+/** Marathi is the source language. A missing translation falls back to it, with a notice on the page. */
+export type Translated<T> = { mr: T } & Partial<Record<Locale, T>>;
+
+export type Dosha = "vata" | "pitta" | "kapha";
+
 export type Plant = "nirgundi" | "triphala" | "neem" | "bhringraj";
 
 export interface Concern extends Publishable {
@@ -18,12 +35,23 @@ export interface Concern extends Publishable {
   /** Short list of the everyday complaints that this concern covers. */
   covers?: Localized;
   plant?: Plant;
+  detail?: Translated<ConcernDetail>;
+  reviewedBy?: string;
+  reviewedAt?: Date;
   order: number;
 }
 
 export interface Treatment extends Publishable {
   name: Localized;
+  about?: Localized;
+  suits?: Localized;
+  /** A treatment cannot be public without this. */
   whoShouldAvoid?: Localized;
+  duration?: Localized;
+  steps?: Localized;
+  afterwards?: Localized;
+  price?: Localized;
+  relatedConcerns?: string[];
   reviewedBy?: string;
   reviewedAt?: Date;
   order: number;
@@ -32,7 +60,15 @@ export interface Treatment extends Publishable {
 export interface CarePackage extends Publishable {
   name: Localized;
   days: number;
+  /** Samples are examples for the admin and are never public. */
   isSample: boolean;
+  suits?: Localized;
+  whoShouldAvoid?: Localized;
+  schedule?: Localized;
+  included?: Localized;
+  preparation?: Localized;
+  aftercare?: Localized;
+  price?: Localized;
 }
 
 export interface Doctor {

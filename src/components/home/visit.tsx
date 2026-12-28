@@ -30,7 +30,7 @@ export async function Visit() {
   );
 }
 
-export async function FindUs() {
+export async function FindUs({ parking = false }: { parking?: boolean }) {
   const [t, locale, settings] = await Promise.all([getTranslations(), getLocale(), getSettings()]);
   const query = encodeURIComponent(settings.mapQuery);
   const hours = settings.weeklyHours[0];
@@ -48,6 +48,7 @@ export async function FindUs() {
               {closedOnSunday && <dd>{t("hours.sunday")}</dd>}
               {settings.holidayNotice && <dd className="mt-2 border-l-4 border-haldi pl-3">{settings.holidayNotice[locale]}</dd>}
             </div>
+            {parking && <div><dt>{t("contactPage.parking")}</dt><dd>{t("contactPage.parkingText")}</dd></div>}
             <div><dt>{t("find.phone")}</dt><dd><a href={`tel:${settings.phoneE164}`} className="inline-flex min-h-12 items-center font-medium text-tulsi underline underline-offset-4">{settings.phoneDisplay}</a></dd></div>
           </dl>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">

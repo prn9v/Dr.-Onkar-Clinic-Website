@@ -7,6 +7,20 @@ const localized = (required = false) => ({
   required,
 });
 
+const translated = (definition: SchemaDefinition) => {
+  const text = new Schema(definition, { _id: false });
+  return new Schema({ mr: { type: text, required: true }, hi: text, en: text }, { _id: false });
+};
+
+const concernDetail = translated({
+  intro: { type: String, required: true },
+  signs: [String],
+  options: String,
+  routine: [String],
+  urgent: { type: [String], required: true },
+  faqs: [{ _id: false, q: String, a: String }],
+});
+
 const slug = { type: String, required: true, unique: true, trim: true };
 const publishable = {
   slug,
@@ -17,8 +31,9 @@ const publishable = {
   reviewedAt: Date,
 };
 
+
 // Next.js reloads modules in development, and Mongoose refuses to define a model twice.
-const model = <T>(name: string, definition: SchemaDefinition) =>
+export const model = <T>(name: string, definition: SchemaDefinition) =>
   (mongoose.models[name] ?? mongoose.model(name, new Schema(definition, { timestamps: true }))) as unknown as Model<T>;
 
 export const ConcernModel = model<Concern>("Concern", {
@@ -26,13 +41,21 @@ export const ConcernModel = model<Concern>("Concern", {
   name: localized(true),
   covers: localized(),
   plant: { type: String, enum: ["nirgundi", "triphala", "neem", "bhringraj"] },
+  detail: concernDetail,
   order: { type: Number, default: 0 },
 });
 
 export const TreatmentModel = model<Treatment>("Treatment", {
   ...publishable,
   name: localized(true),
+  about: localized(),
+  suits: localized(),
   whoShouldAvoid: localized(),
+  duration: localized(),
+  steps: localized(),
+  afterwards: localized(),
+  price: localized(),
+  relatedConcerns: { type: [String], default: undefined },
   order: { type: Number, default: 0 },
 });
 
@@ -41,6 +64,13 @@ export const PackageModel = model<CarePackage>("Package", {
   name: localized(true),
   days: { type: Number, required: true, min: 1 },
   isSample: { type: Boolean, default: false },
+  suits: localized(),
+  whoShouldAvoid: localized(),
+  schedule: localized(),
+  included: localized(),
+  preparation: localized(),
+  aftercare: localized(),
+  price: localized(),
 });
 
 export const DoctorModel = model<Doctor>("Doctor", {

@@ -1,4 +1,4 @@
-import type { CarePackage, Doctor, PatientVideo, Settings, Treatment } from "@/lib/types";
+import type { CarePackage, Doctor, Localized, PatientVideo, Settings, Treatment } from "@/lib/types";
 
 export const settings: Settings = {
   phoneE164: "+919834646594",
@@ -40,7 +40,18 @@ export const doctor: Doctor = {
   photo: "/images/dr-onkar-kondolikar.jpg",
 };
 
-/** Drafts until the doctor confirms that the clinic offers them. */
+const treatmentAbout: Record<string, Localized> = {
+  abhyanga: { mr: "औषधी तेलाने संपूर्ण शरीराला किंवा शरीराच्या एका भागाला केला जाणारा मसाज.", hi: "औषधीय तेल से पूरे शरीर या उसके किसी हिस्से की मालिश।", en: "Massage of the whole body, or one part of it, with medicated oil." },
+  swedana: { mr: "औषधी वनस्पतींच्या वाफेने शरीराला दिला जाणारा शेक.", hi: "जड़ी-बूटियों की भाप से शरीर की सिंकाई।", en: "Warming the body with herbal steam." },
+  shirodhara: { mr: "कपाळावर कोमट औषधी तेलाची किंवा द्रवाची संथ, सलग धार सोडणे.", hi: "माथे पर गुनगुने औषधीय तेल या द्रव की धीमी, लगातार धार डालना।", en: "A slow, steady stream of warm medicated oil or liquid poured on the forehead." },
+  vamana: { mr: "डॉक्टरांच्या देखरेखीखाली औषध देऊन करवली जाणारी उलटी. पंचकर्मातील एक मुख्य उपचार.", hi: "डॉक्टर की देखरेख में औषधि देकर कराई जाने वाली उल्टी। पंचकर्म का एक मुख्य उपचार।", en: "Vomiting brought on with medicine under the doctor’s supervision. One of the main Panchakarma therapies." },
+  virechana: { mr: "डॉक्टरांच्या देखरेखीखाली औषध देऊन करवले जाणारे जुलाब. पंचकर्मातील एक मुख्य उपचार.", hi: "डॉक्टर की देखरेख में औषधि देकर कराया जाने वाला विरेचन (दस्त)। पंचकर्म का एक मुख्य उपचार।", en: "Purging brought on with medicine under the doctor’s supervision. One of the main Panchakarma therapies." },
+  basti: { mr: "औषधी तेल किंवा काढा गुदमार्गाने देणे. पंचकर्मातील एक मुख्य उपचार.", hi: "औषधीय तेल या काढ़ा गुदा मार्ग से देना। पंचकर्म का एक मुख्य उपचार।", en: "Medicated oil or decoction given as an enema. One of the main Panchakarma therapies." },
+  nasya: { mr: "नाकावाटे औषधी तेलाचे किंवा औषधाचे थेंब देणे.", hi: "नाक से औषधीय तेल या औषधि की बूँदें देना।", en: "Drops of medicated oil or medicine given through the nose." },
+  raktamokshana: { mr: "डॉक्टरांच्या देखरेखीखाली शरीरातून थोडे रक्त काढण्याची पारंपरिक पद्धत.", hi: "डॉक्टर की देखरेख में शरीर से थोड़ा रक्त निकालने की पारंपरिक पद्धति।", en: "A traditional method of drawing a small amount of blood under the doctor’s supervision." },
+};
+
+/** Drafts until the doctor confirms that the clinic offers them and fills in who should avoid them. */
 export const treatments: Treatment[] = (
   [
     ["abhyanga", "अभ्यंग", "Abhyanga"],
@@ -53,7 +64,7 @@ export const treatments: Treatment[] = (
     ["raktamokshana", "रक्तमोक्षण", "Raktamokshana"],
   ] as const
 ).map(([slug, dev, en], order) => ({
-  slug, name: { mr: dev, hi: dev === "बस्ती" ? "बस्ति" : dev, en }, status: "draft", legalStatus: "confirm", order,
+  slug, name: { mr: dev, hi: dev === "बस्ती" ? "बस्ति" : dev, en }, about: treatmentAbout[slug], status: "draft", legalStatus: "confirm", order,
 }));
 
 export const packages: CarePackage[] = [3, 7, 14].map((days) => ({

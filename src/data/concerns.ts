@@ -1,3 +1,4 @@
+import { concernDetails } from "./concern-details";
 import type { Concern, Localized } from "@/lib/types";
 
 const l = (mr: string, hi: string, en: string): Localized => ({ mr, hi, en });
@@ -74,7 +75,7 @@ const drafts: Concern[] = [
 ];
 
 export const concerns: Concern[] = [
-  ...published,
+  ...published.map((concern) => ({ ...concern, detail: concernDetails[concern.slug] })),
   ...drafts,
   ...held.map(([slug, name], i): Concern => ({ slug, name, status: "draft", legalStatus: "hold", order: 100 + i })),
 ];

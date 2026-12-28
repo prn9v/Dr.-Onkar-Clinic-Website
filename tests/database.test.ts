@@ -30,6 +30,7 @@ describe("database", () => {
 
   it("returns only cleared records to public pages", async () => {
     expect((await getConcerns()).map((c) => c.slug)).toEqual(["joint-back-neck-pain", "digestion-acidity", "skin", "hair-scalp"]);
+    expect((await getConcerns())[0]?.detail?.hi?.urgent.length).toBeGreaterThan(2);
     expect(await getTreatments()).toEqual([]);
     expect(await getPatientVideos()).toEqual([]);
     expect((await getDoctor()).registrationNo).toBeUndefined();

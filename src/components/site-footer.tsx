@@ -19,6 +19,8 @@ export async function SiteFooter() {
             <h2 id="footer-pages" className="text-h3!">{t("footer.pages")}</h2>
             <ul className="mt-2">
               {NAV_LINKS.map(({ key, href }) => <li key={key}><Link href={href} className={link}>{t(`nav.${key}`)}</Link></li>)}
+              <li><Link href="/clinic" className={link}>{t("clinicPage.title")}</Link></li>
+              <li><Link href="/prakriti" className={link}>{t("quiz.title")}</Link></li>
               <li><Link href="/privacy" className={link}>{t("footer.privacy")}</Link></li>
               <li><Link href="/terms" className={link}>{t("footer.terms")}</Link></li>
             </ul>

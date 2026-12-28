@@ -10,6 +10,4 @@ export const NAV_LINKS = [
  * Routes from the brief that a later phase will build. They show a "being prepared" page
  * with the phone and WhatsApp buttons. Remove each one when its real page is added.
  */
-export const UPCOMING_ROUTES: ReadonlySet<string> = new Set([
-  ...NAV_LINKS.map((link) => link.href), "/prakriti", "/book", "/clinic", "/blog", "/privacy", "/terms",
-]);
+export const UPCOMING_ROUTES: ReadonlySet<string> = new Set(["/book", "/blog"]);
