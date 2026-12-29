@@ -43,6 +43,9 @@ export async function findBooking(actor: Actor, bookingId: string) {
   return found ? (await withPatients([found]))[0]! : null;
 }
 
+/** Any meeting service, but always a secure web address. */
+const meetingLink = z.string().trim().max(500).regex(/^https:\/\/[^\s/@]+\.[^\s/@]+(\/\S*)?$/);
+
 const staffBooking = z.object({
   patientName: z.string().trim().min(2).max(80),
   age: z.coerce.number().int().min(0).max(120),
@@ -52,6 +55,8 @@ const staffBooking = z.object({
   source: z.enum(["phone", "walk_in"]),
   locale: z.enum(["mr", "hi", "en"]),
   startAt: z.iso.datetime(),
+  mode: z.enum(["clinic", "video"]).default("clinic"),
+  videoLink: z.union([z.literal(""), meetingLink]).default(""),
   // The caller has agreed that the clinic keeps these details and sends messages about the visit.
   consent: z.literal("on"),
 });
@@ -61,18 +66,20 @@ export async function addBooking(actor: Actor, data: FormData, now = new Date())
   assertCan(actor, "bookings");
   const input = staffBooking.parse(Object.fromEntries(data));
   if (input.age < ADULT_AGE && input.accompanyingAdult.length < 2) throw new AdminError("adult");
+  const isVideo = input.mode === "video";
+  if (isVideo && data.get("videoConsent") !== "on") throw new AdminError("videoConsent");
   if (input.concern !== OTHER_CONCERN && !(await ConcernModel.exists({ slug: input.concern, status: "published" }))) throw new AdminError("invalid");
-  const { slot } = await findSlot(input.startAt, now, { staff: true });
+  const { slot } = await findSlot(input.startAt, now, { staff: true, mode: input.mode });
   if (!slot) throw new AdminError("taken");
   const { slug: doctorId } = await getDoctor();
   await freeExpiredHold(doctorId, slot.startAt, now);
   const patient = await PatientModel.create({
     name: input.patientName, mobileE164: input.mobile, age: input.age, ageRecordedAt: now,
-    consents: [{ purpose: "booking", granted: true, noticeVersion: PRIVACY_NOTICE_VERSION, at: now }],
+    consents: ["booking", ...(isVideo ? ["video"] : [])].map((purpose) => ({ purpose, granted: true, noticeVersion: PRIVACY_NOTICE_VERSION, at: now })),
   });
   try {
     const booked = await AppointmentModel.create({
-      ...slot, reference: newReference(), doctorId, patientId: patient._id, concernId: input.concern, mode: "clinic", locale: input.locale,
+      ...slot, reference: newReference(), doctorId, patientId: patient._id, concernId: input.concern, mode: input.mode, videoLink: (isVideo && input.videoLink) || undefined, locale: input.locale,
       source: input.source, accompanyingAdult: input.accompanyingAdult || undefined, status: "confirmed", occupiesSlot: true,
     });
     await audit(actor, "book", booked.reference);
@@ -100,7 +107,8 @@ export async function cancelByStaff(actor: Actor, bookingId: unknown) {
 
 export async function moveByStaff(actor: Actor, bookingId: unknown, startAt: unknown, now = new Date()) {
   assertCan(actor, "bookings");
-  const { slot } = await findSlot(z.iso.datetime().parse(startAt), now, { staff: true, except: id.parse(bookingId) });
+  const current = await AppointmentModel.findById(id.parse(bookingId)).select("mode").lean<Appointment>();
+  const { slot } = await findSlot(z.iso.datetime().parse(startAt), now, { staff: true, except: id.parse(bookingId), mode: current?.mode });
   if (!slot) throw new AdminError("taken");
   await freeExpiredHold((await getDoctor()).slug, slot.startAt, now);
   try {
@@ -111,6 +119,21 @@ export async function moveByStaff(actor: Actor, bookingId: unknown, startAt: unk
     if (isDuplicate(error, "startAt")) throw new AdminError("taken");
     throw error;
   }
+}
+
+/** Saves the meeting link and sends it to the patient. An empty box removes it. The link itself stays out of the log. */
+export async function saveVideoLink(actor: Actor, bookingId: unknown, link: unknown) {
+  assertCan(actor, "bookings");
+  const videoLink = z.union([z.literal(""), meetingLink]).parse(link);
+  const saved = await change(bookingId, { status: "confirmed", mode: "video" }, videoLink ? { $set: { videoLink } } : { $unset: { videoLink: 1 } });
+  await audit(actor, "videoLink", saved.reference);
+  if (videoLink) await notify("videoLink", saved);
+}
+
+/** Video consultations in the next 24 hours, or running now, that patients cannot join yet. */
+export async function missingVideoLinks(actor: Actor, now = new Date()) {
+  assertCan(actor, "bookings");
+  return withPatients(await AppointmentModel.find({ status: "confirmed", mode: "video", videoLink: { $exists: false }, endAt: { $gt: now }, startAt: { $lte: new Date(now.getTime() + DAY) } }).sort({ startAt: 1 }).lean<Appointment[]>());
 }
 
 /** Completed and no-show only once the visit should have begun. "confirmed" undoes a wrong tap. */

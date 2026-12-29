@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createContent } from "@/app/admin/actions";
 import { ActionForm } from "@/components/admin/action-form";
-import { Input, Note, Section, Tag } from "@/components/admin/parts";
+import { Input, Section, Tag } from "@/components/admin/parts";
 import { listContent } from "@/lib/admin/content";
 import { CONTENT_TYPES } from "@/lib/admin/content-fields";
 import { adminPage } from "@/lib/admin/page";
@@ -17,7 +17,6 @@ export default async function ContentListPage({ params }: PageProps<"/admin/cont
   return (
     <>
       <h1>{t[type]}</h1>
-      {type === "posts" && <div className="mt-4"><Note>{t.blogSoon}</Note></div>}
       {!items.length && <p className="mt-6 text-muted">{t.none}</p>}
       <ul className="mt-6 divide-y divide-line border-y border-line empty:hidden">
         {items.map((item) => (

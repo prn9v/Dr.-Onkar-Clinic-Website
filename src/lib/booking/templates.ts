@@ -1,6 +1,6 @@
 import type { Locale } from "@/i18n/routing";
 
-export type MessageKind = "otp" | "confirmation" | "reschedule" | "cancellation" | "reminder";
+export type MessageKind = "otp" | "confirmation" | "reschedule" | "cancellation" | "reminder" | "videoConfirmation" | "videoLink" | "videoReminder";
 
 /**
  * The same wording is in docs/MESSAGE_TEMPLATES.md for approval, and a test keeps the two equal.
@@ -31,6 +31,21 @@ export const templates: Record<MessageKind, Record<Locale, string>> = {
     mr: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकमधील आपली अपॉइंटमेंट {{date}} रोजी {{time}} वाजता आहे. कृपया जुने रिपोर्ट सोबत आणावेत. बदल किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.",
     hi: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक में आपका अपॉइंटमेंट {{date}} को {{time}} बजे है। कृपया पुरानी रिपोर्ट साथ लाएँ। बदलने या रद्द करने के लिए: {{link}} धन्यवाद।",
     en: "Namaskar {{name}}, your appointment at Shri Vishwamitra Clinic is on {{date}} at {{time}}. Please bring your old reports. To change or cancel: {{link}} Thank you.",
+  },
+  videoConfirmation: {
+    mr: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकसोबतचा आपला व्हिडिओ सल्ला निश्चित झाला आहे. दिनांक: {{date}}, वेळ: {{time}}. संदर्भ क्रमांक: {{reference}}. त्या वेळी या लिंकवरून जोडा: {{meeting}} बदल किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.",
+    hi: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक के साथ आपका वीडियो परामर्श तय हो गया है। दिनांक: {{date}}, समय: {{time}}. संदर्भ संख्या: {{reference}}. उस समय इस लिंक से जुड़ें: {{meeting}} बदलने या रद्द करने के लिए: {{link}} धन्यवाद।",
+    en: "Namaskar {{name}}, your video consultation with Shri Vishwamitra Clinic is booked. Date: {{date}}, time: {{time}}. Reference: {{reference}}. Join at that time with this link: {{meeting}} To change or cancel: {{link}} Thank you.",
+  },
+  videoLink: {
+    mr: "नमस्कार {{name}}, {{date}} रोजी {{time}} वाजता श्री विश्वमित्र क्लिनिकसोबतच्या आपल्या व्हिडिओ सल्ल्याची लिंक: {{meeting}} बदल किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.",
+    hi: "नमस्कार {{name}}, {{date}} को {{time}} बजे श्री विश्वमित्र क्लिनिक के साथ आपके वीडियो परामर्श का लिंक: {{meeting}} बदलने या रद्द करने के लिए: {{link}} धन्यवाद।",
+    en: "Namaskar {{name}}, here is the link for your video consultation with Shri Vishwamitra Clinic on {{date}} at {{time}}: {{meeting}} To change or cancel: {{link}} Thank you.",
+  },
+  videoReminder: {
+    mr: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकसोबतचा आपला व्हिडिओ सल्ला {{date}} रोजी {{time}} वाजता आहे. त्या वेळी या लिंकवरून जोडा: {{meeting}} बदल किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.",
+    hi: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक के साथ आपका वीडियो परामर्श {{date}} को {{time}} बजे है। उस समय इस लिंक से जुड़ें: {{meeting}} बदलने या रद्द करने के लिए: {{link}} धन्यवाद।",
+    en: "Namaskar {{name}}, your video consultation with Shri Vishwamitra Clinic is on {{date}} at {{time}}. Join at that time with this link: {{meeting}} To change or cancel: {{link}} Thank you.",
   },
 };
 

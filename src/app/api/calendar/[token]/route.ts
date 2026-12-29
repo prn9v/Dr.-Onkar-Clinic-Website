@@ -13,7 +13,7 @@ export async function GET(_: Request, { params }: RouteContext<"/api/calendar/[t
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Shri Vishwamitra Clinic//Booking//EN", "BEGIN:VEVENT",
     `UID:${booking.reference}@shri-vishwamitra-clinic`, `DTSTAMP:${stamp(new Date())}`,
     `DTSTART:${stamp(new Date(booking.startAt))}`, `DTEND:${stamp(new Date(booking.endAt))}`,
-    "SUMMARY:Shri Vishwamitra Clinic", `LOCATION:${escape(address.en)}`, `DESCRIPTION:${escape(`${booking.reference}. ${phoneDisplay}`)}`,
+    "SUMMARY:Shri Vishwamitra Clinic", `LOCATION:${escape(booking.mode === "video" ? "Video consultation" : address.en || address.mr)}`, `DESCRIPTION:${escape(`${booking.reference}. ${phoneDisplay}`)}`,
     "END:VEVENT", "END:VCALENDAR", "",
   ];
   return new Response(lines.join("\r\n"), {

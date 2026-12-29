@@ -8,11 +8,16 @@ import { Notice, PageHeader } from "@/components/page-parts";
 import { StarFrame } from "@/components/star";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
 import { pageLocale } from "@/i18n/page-locale";
+import { videoDaysOf } from "@/lib/booking/video";
 import { getDoctor, getSettings } from "@/lib/content";
 import { formatHours } from "@/lib/hours";
 import { text } from "@/lib/localize";
 import { pageMetadata, physicianJsonLd } from "@/lib/seo";
+
+/** 4 January 2026 is a Sunday. */
+const dayName = (day: number, locale: Locale) => new Intl.DateTimeFormat(`${locale}-IN`, { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 0, 4 + day)));
 
 type Props = PageProps<"/[locale]/doctors/[slug]">;
 
@@ -42,6 +47,7 @@ export default async function DoctorPage(props: Props) {
     [t("doctorPage.experience"), text(doctor.experienceText, locale)],
     [t("doctor.languages"), doctor.languages?.join(", ")],
     [t("doctorPage.timings"), hours && `${t("hours.days")}, ${formatHours(hours, locale)}`],
+    [t("doctorPage.video"), videoDaysOf(settings, doctor).map((day) => dayName(day, locale)).join(", ")],
     [t("doctor.fee"), doctor.fee && `₹${doctor.fee}`],
   ].filter(([, value]) => value);
   const incomplete = !doctor.qualifications || !doctor.registrationNo;

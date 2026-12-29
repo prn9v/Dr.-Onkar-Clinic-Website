@@ -2,7 +2,7 @@ import Link from "next/link";
 import { resendMessage, settleMessage } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/action-button";
 import { BookingList, ContactLinks, Note, Section } from "@/components/admin/parts";
-import { failedMessages, listBookings } from "@/lib/admin/appointments";
+import { failedMessages, listBookings, missingVideoLinks } from "@/lib/admin/appointments";
 import { listContent } from "@/lib/admin/content";
 import { CONTENT_TYPES } from "@/lib/admin/content-fields";
 import { listEnquiries } from "@/lib/admin/enquiries";
@@ -10,18 +10,17 @@ import { adminPage } from "@/lib/admin/page";
 import { can } from "@/lib/admin/roles";
 import { isBookingReady, isTestMode } from "@/lib/booking/messaging";
 import { getDoctor } from "@/lib/content";
-import { addDays, formatDate, indiaDate } from "@/lib/time";
+import { formatDate, indiaDate } from "@/lib/time";
 
 export default async function TodayPage() {
   const { actor, lang, t } = await adminPage("bookings");
   const today = indiaDate(new Date());
-  const [bookings, tomorrow, failed, enquiries, doctor, ...lists] = await Promise.all([
-    listBookings(actor, today), listBookings(actor, addDays(today, 1)), failedMessages(actor), listEnquiries(actor, "new"), getDoctor(), ...CONTENT_TYPES.map(listContent),
+  const [bookings, noLink, failed, enquiries, doctor, ...lists] = await Promise.all([
+    listBookings(actor, today), missingVideoLinks(actor), failedMessages(actor), listEnquiries(actor, "new"), getDoctor(), ...CONTENT_TYPES.map(listContent),
   ]);
   const drafts = lists.flatMap((list, i) => list.filter((item) => item.draft && item.legalStatus !== "hold").map((item) => ({ item, href: `/admin/content/${CONTENT_TYPES[i]}/${item.slug}` })));
   const toApprove = drafts.filter(({ item }) => !item.draft?.approvedAt);
   const toPublish = drafts.filter(({ item }) => item.draft?.approvedAt);
-  const noLink = [...bookings, ...tomorrow].filter((b) => b.mode === "video" && b.status === "confirmed" && !b.videoLink);
   const links = (list: typeof drafts) => <ul>{list.map(({ item, href }) => <li key={href}><Link href={href} className="inline-flex min-h-12 items-center text-tulsi underline underline-offset-4">{item.draft?.form.texts.name?.[lang] || item.name.mr}</Link></li>)}</ul>;
   return (
     <>

@@ -5,6 +5,10 @@ import { SITE_URL } from "@/lib/site";
 import { formatDate, indiaDate, indiaTime } from "@/lib/time";
 import { MessageModel, PatientModel, type Appointment, type MessageRecord } from "@/models/booking";
 import { deliver, type Channel } from "./messaging";
+import type { MessageKind } from "./templates";
+
+/** Video consultations have their own wording: nobody should come to the clinic for one. */
+const VIDEO_KINDS: Partial<Record<MessageRecord["kind"], MessageKind>> = { confirmation: "videoConfirmation", reminder: "videoReminder" };
 
 export const manageToken = (a: Pick<Appointment, "_id" | "tokenVersion">) => signToken("manage", a._id.toString(), a.tokenVersion);
 
@@ -15,12 +19,16 @@ export async function notify(kind: MessageRecord["kind"], appointment: Appointme
     const patient = await PatientModel.findById(appointment.patientId).lean<{ name: string; mobileE164: string }>();
     if (patient) {
       const { locale, reference, startAt } = appointment;
+      const link = `${SITE_URL}/${locale}/booking/${manageToken(appointment)}`;
       channel = await deliver({
-        to: patient.mobileE164, kind, locale,
+        to: patient.mobileE164, locale,
+        kind: (appointment.mode === "video" && VIDEO_KINDS[kind]) || kind,
         values: {
           name: patient.name, reference,
           date: formatDate(indiaDate(startAt), locale), time: formatTime(indiaTime(startAt), locale),
-          link: `${SITE_URL}/${locale}/booking/${manageToken(appointment)}`,
+          link,
+          // Until staff add the meeting link, the patient's own page is where it will appear.
+          meeting: appointment.videoLink ?? link,
         },
       }, channels);
     }

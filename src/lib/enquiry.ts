@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+// Otherwise Zod tries eval() in the browser, which the content security policy blocks and reports.
+z.config({ jitless: true });
+
 /** Accepts 98346 46594, 09834646594 and +91 98346-46594, and returns +919834646594. */
 export const mobileNumber = z
   .string()

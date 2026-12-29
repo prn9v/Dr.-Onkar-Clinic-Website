@@ -5,12 +5,13 @@ import { getConcerns, getDoctor, getSettings } from "@/lib/content";
 import { keyedHash, readToken, safeEqual, signToken } from "@/lib/crypto";
 import { connectDb } from "@/lib/db";
 import { allowAttempt } from "@/lib/rate-limit";
-import { HOUR, MINUTE } from "@/lib/time";
+import { HOUR, MINUTE, weekday } from "@/lib/time";
 import { AppointmentModel, ClosureModel, OtpChallengeModel, PatientModel, type Appointment } from "@/models/booking";
 import { deliver, isBookingReady, isTestMode } from "./messaging";
 import { manageToken, notify } from "./notify";
 import { holdSchema, OTHER_CONCERN } from "./schema";
 import { bookingRange, buildAvailability, nearestSlots, slotMinutesOn, type DayView, type SlotView } from "./slots";
+import { videoDaysOf } from "./video";
 
 const HOLD_MS = 10 * MINUTE;
 const OTP_MS = 5 * MINUTE;
@@ -41,9 +42,11 @@ interface View {
   except?: string;
   /** Staff can use the slot that is running now, and look further ahead. */
   staff?: boolean;
+  /** Video consultations only take place on the days that the doctor chose. */
+  mode?: Appointment["mode"];
 }
 
-export async function getAvailability(now = new Date(), { except, staff }: View = {}): Promise<DayView[]> {
+export async function getAvailability(now = new Date(), { except, staff, mode }: View = {}): Promise<DayView[]> {
   await ready();
   const [settings, doctor] = await Promise.all([getSettings(), getDoctor()]);
   const rules = staff ? { ...settings.booking, minNoticeHours: -settings.booking.slotMinutes / 60, daysAhead: Math.max(30, settings.booking.daysAhead) } : settings.booking;
@@ -56,7 +59,10 @@ export async function getAvailability(now = new Date(), { except, staff }: View 
       $or: [{ status: { $ne: "held" } }, { holdExpiresAt: { $gt: now } }],
     }).select("startAt endAt").lean(),
   ]);
-  return buildAvailability({ now, hours: settings.weeklyHours, rules, closures, booked });
+  const days = buildAvailability({ now, hours: settings.weeklyHours, rules, closures, booked });
+  if (mode !== "video") return days;
+  const videoDays = videoDaysOf(settings, doctor);
+  return days.map((day) => (day.state === "closed" || videoDays.includes(weekday(day.date)) ? day : { ...day, state: "noVideo", slots: [] }));
 }
 
 const releaseHold = (id: string) =>
@@ -99,18 +105,19 @@ export async function createHold(input: unknown, ip: string, now = new Date()): 
   if (previous) await releaseHold(previous.id);
 
   const { slug: doctorId } = await getDoctor();
-  const { slot } = await findSlot(startAt, now);
-  if (!slot) return taken(startAt, now);
+  const { mode } = details;
+  const { slot } = await findSlot(startAt, now, { mode });
+  if (!slot) return taken(startAt, now, { mode });
   await freeExpiredHold(doctorId, slot.startAt, now);
 
   const consent = (purpose: string, granted: boolean) => ({ purpose, granted, noticeVersion: PRIVACY_NOTICE_VERSION, at: now });
   const patient = await PatientModel.create({
     name: details.patientName, mobileE164: details.mobile, age: details.age, ageRecordedAt: now,
-    consents: [consent("booking", true), consent("marketing", details.marketing)],
+    consents: [consent("booking", true), consent("marketing", details.marketing), ...(mode === "video" ? [consent("video", true)] : [])],
   });
 
   const insert = () => AppointmentModel.create({
-    ...slot, reference: newReference(), doctorId, patientId: patient._id, concernId: concern, mode: "clinic", locale,
+    ...slot, reference: newReference(), doctorId, patientId: patient._id, concernId: concern, mode, locale,
     bookedBy: details.forSomeoneElse ? details.bookedBy : undefined,
     accompanyingAdult: details.accompanyingAdult || undefined,
     status: "held", occupiesSlot: true, holdExpiresAt: new Date(now.getTime() + HOLD_MS),
@@ -130,7 +137,7 @@ export async function createHold(input: unknown, ip: string, now = new Date()): 
   } catch (error) {
     if (!isDuplicate(error, "startAt")) throw error;
     await PatientModel.deleteOne({ _id: patient._id });
-    return taken(startAt, now);
+    return taken(startAt, now, { mode });
   }
 }
 
@@ -201,6 +208,8 @@ export interface BookingView {
   startAt: string;
   endAt: string;
   status: Exclude<Appointment["status"], "held" | "expired">;
+  mode: Appointment["mode"];
+  videoLink?: string;
   /** False once the time for online changes has passed. */
   canChange: boolean;
 }
@@ -216,7 +225,8 @@ export async function getBooking(tokenText: unknown, now = new Date()): Promise<
   if (!found) return null;
   return {
     reference: found.reference, startAt: found.startAt.toISOString(), endAt: found.endAt.toISOString(),
-    status: found.status as BookingView["status"],
+    status: found.status as BookingView["status"], mode: found.mode,
+    videoLink: found.status === "confirmed" ? found.videoLink : undefined,
     canChange: found.status === "confirmed" && found.startAt > (await changeDeadline(now)),
   };
 }
@@ -246,8 +256,9 @@ export async function rescheduleBooking(tokenText: unknown, startAt: unknown, no
   await ready();
   const id = readToken("manage", tokenText)?.id;
   if (!id || typeof startAt !== "string" || Number.isNaN(Date.parse(startAt))) return fail("gone");
-  const { slot } = await findSlot(startAt, now, { except: id });
-  if (!slot) return taken(startAt, now, { except: id });
+  const view = { except: id, mode: (await AppointmentModel.findById(id).select("mode").lean<Appointment>())?.mode };
+  const { slot } = await findSlot(startAt, now, view);
+  if (!slot) return taken(startAt, now, view);
   await freeExpiredHold((await getDoctor()).slug, slot.startAt, now);
   try {
     const moved = await changeBooking(tokenText, now, { $set: { ...slot, reminder: { state: "pending", attempts: 0 } } });
@@ -255,7 +266,7 @@ export async function rescheduleBooking(tokenText: unknown, startAt: unknown, no
     await notify("reschedule", moved);
     return { ok: true };
   } catch (error) {
-    if (isDuplicate(error, "startAt")) return taken(startAt, now, { except: id });
+    if (isDuplicate(error, "startAt")) return taken(startAt, now, view);
     throw error;
   }
 }

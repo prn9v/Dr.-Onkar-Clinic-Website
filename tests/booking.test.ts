@@ -8,6 +8,7 @@ import { readToken, signToken } from "@/lib/crypto";
 import { connectDb } from "@/lib/db";
 import { seedDatabase } from "@/lib/seed";
 import { fromIndia, HOUR, MINUTE } from "@/lib/time";
+import { DoctorModel, SettingsModel } from "@/models/content";
 import { AppointmentModel, ClosureModel, MessageModel, OtpChallengeModel, PatientModel } from "@/models/booking";
 
 let server: MongoMemoryServer;
@@ -52,6 +53,62 @@ afterEach(async () => {
 afterAll(async () => {
   await mongoose.disconnect();
   await server?.stop();
+});
+
+describe("video consultations", () => {
+  // 16 January 2027 is a Saturday.
+  const offer = async (over: object = {}) => {
+    await DoctorModel.updateOne({}, { qualifications: "TEST", registrationNo: "TEST", videoDays: [6], ...over });
+    await SettingsModel.updateOne({}, { "features.video": true });
+  };
+  afterEach(async () => {
+    await DoctorModel.updateOne({}, { $unset: { qualifications: 1, registrationNo: 1, videoDays: 1 } });
+    await SettingsModel.updateOne({}, { "features.video": false });
+  });
+  const video = { mode: "video", videoConsent: true };
+  const states = async () => Object.fromEntries((await booking.getAvailability(now, { mode: "video" })).map((d) => [d.date, d.state]));
+
+  it("are possible only with the switch, the degree and the registration number", async () => {
+    expect(Object.values(await states())).not.toContain("open");
+    for (const missing of ["qualifications", "registrationNo"]) {
+      await offer({ [missing]: "" });
+      expect(Object.values(await states())).not.toContain("open");
+      expect(await booking.createHold(input(at("11:00"), video), "v", now)).toMatchObject({ error: "taken" });
+    }
+    await offer();
+    expect(await states()).toMatchObject({ "2027-01-16": "open", "2027-01-17": "closed", "2027-01-18": "noVideo" });
+  });
+
+  it("need consent, share the calendar with clinic visits and stay on video days", async () => {
+    await offer();
+    expect(await booking.createHold(input(at("11:00"), { mode: "video" }), "v", now)).toMatchObject({ error: "invalid" });
+    expect(await booking.createHold(input(at("11:00", "2027-01-18"), video), "v", now)).toMatchObject({ error: "taken" });
+    const held = await booking.createHold(input(at("11:00"), video), "v", now);
+    if (!held.ok) throw new Error(held.error);
+    expect(await freeTimes("2027-01-16")).not.toContain("11:00");
+    const done = await booking.confirmHold(held.hold, held.testCode, now);
+    if (!done.ok) throw new Error(done.error);
+    expect(await booking.getBooking(done.token, now)).toMatchObject({ mode: "video" });
+    expect(await booking.rescheduleBooking(done.token, at("11:00", "2027-01-18"), now)).toMatchObject({ error: "taken" });
+    expect(await booking.rescheduleBooking(done.token, at("15:00"), now)).toMatchObject({ ok: true });
+  });
+
+  it("send the meeting link when there is one, and the patient's page until then", async () => {
+    await offer();
+    const sent: string[] = [];
+    const channel: Channel = { name: "sms", send: async (m) => { sent.push(m.text); } };
+    for (const videoLink of [undefined, "https://meet.example.com/abc"]) {
+      const held = await booking.createHold(input(at(videoLink ? "12:00" : "11:00"), video), "v", now);
+      if (!held.ok) throw new Error(held.error);
+      await booking.confirmHold(held.hold, held.testCode, now);
+      if (videoLink) await AppointmentModel.updateOne({ startAt: new Date(at("12:00")) }, { videoLink });
+    }
+    await sendReminders(now, [channel]);
+    expect(sent).toHaveLength(2);
+    expect(sent[0]!.match(/\/mr\/booking\//g)).toHaveLength(2);
+    expect(sent[1]).toContain("https://meet.example.com/abc");
+    expect(sent.join()).not.toMatch(/undefined|रिपोर्ट/);
+  });
 });
 
 describe("booking", () => {

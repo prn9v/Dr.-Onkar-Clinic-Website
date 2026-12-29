@@ -14,9 +14,9 @@ import type { Actor } from "./roles";
 export type ClosureRow = Closure & { _id: Types.ObjectId };
 
 /** One line for each booking that a change would affect. */
-const describe = (list: Appointment[]) => list.map((a) => `${indiaDate(a.startAt)} ${indiaTime(a.startAt)}, ${a.reference}`);
+export const describeBookings = (list: Appointment[]) => list.map((a) => `${indiaDate(a.startAt)} ${indiaTime(a.startAt)}, ${a.reference}`);
 
-const activeBookings = async (filter: object, now: Date) =>
+export const activeBookings = async (filter: object, now: Date) =>
   AppointmentModel.find({ ...filter, occupiesSlot: true, $or: [{ status: "confirmed" }, { status: "held", holdExpiresAt: { $gt: now } }] }).sort({ startAt: 1 }).lean<Appointment[]>();
 
 export function listClosures(actor: Actor, now = new Date()) {
@@ -41,7 +41,7 @@ export async function addClosure(actor: Actor, data: FormData, now = new Date())
   const endAt = partOfDay ? fromIndia(from, end) : fromIndia(addDays(to || from, 1));
   if (endAt <= startAt || endAt <= now || endAt.getTime() - startAt.getTime() > 92 * 86_400_000) throw new AdminError("invalid");
   const affected = await activeBookings({ startAt: { $lt: endAt }, endAt: { $gt: startAt } }, now);
-  if (affected.length && data.get("confirmed") !== "yes") throw new AdminError("affected", describe(affected));
+  if (affected.length && data.get("confirmed") !== "yes") throw new AdminError("affected", describeBookings(affected));
   await ClosureModel.create({ doctorId: null, startAt, endAt, reason: reason || undefined });
   await audit(actor, "leave", partOfDay ? `${from} ${start}-${end}` : `${from}${to && to !== from ? ` - ${to}` : ""}`);
 }
@@ -89,7 +89,7 @@ export async function saveHours(actor: Actor, data: FormData, now = new Date()) 
     booking.nextSlotLength = { minutes: slotMinutes, from: slotFrom };
   }
   const affected = future.filter((a) => !dayGrid(indiaDate(a.startAt), weeklyHours, booking).some((slot) => slot.startAt.getTime() === a.startAt.getTime()));
-  if (affected.length && data.get("confirmed") !== "yes") throw new AdminError("affected", describe(affected));
+  if (affected.length && data.get("confirmed") !== "yes") throw new AdminError("affected", describeBookings(affected));
   await SettingsModel.updateOne({ key: "clinic" }, { $set: { weeklyHours, booking } }, { runValidators: true });
   await audit(actor, "hours");
 }

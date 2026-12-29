@@ -107,7 +107,7 @@ export const OtpChallengeModel = model<OtpChallenge>("OtpChallenge", {
 /** What was sent and whether it worked. The text and the mobile number are not kept here. */
 export interface MessageRecord {
   appointmentId: Types.ObjectId;
-  kind: "confirmation" | "reschedule" | "cancellation" | "reminder";
+  kind: "confirmation" | "reschedule" | "cancellation" | "reminder" | "videoLink";
   state: "sent" | "failed";
   channel?: string;
   attempt: number;
@@ -117,7 +117,7 @@ export interface MessageRecord {
 
 export const MessageModel = model<MessageRecord>("Message", {
   appointmentId: { type: Schema.Types.ObjectId, required: true, index: true },
-  kind: { type: String, enum: ["confirmation", "reschedule", "cancellation", "reminder"], required: true },
+  kind: { type: String, enum: ["confirmation", "reschedule", "cancellation", "reminder", "videoLink"], required: true },
   state: { type: String, enum: ["sent", "failed"], required: true, index: true },
   channel: String,
   attempt: { type: Number, default: 1 },

@@ -12,13 +12,14 @@ import { SlotPicker, type PickerLabels } from "./slot-picker";
 
 interface Props {
   token: string;
+  mode: "clinic" | "video";
   locale: Locale;
   labels: (typeof messages)["manage"];
   picker: PickerLabels;
   unavailable: string;
 }
 
-export function ManageActions({ token, locale, labels, picker, unavailable }: Props) {
+export function ManageActions({ token, mode: visit, locale, labels, picker, unavailable }: Props) {
   const router = useRouter();
   const [mode, setMode] = useState<"idle" | "move" | "cancel">("idle");
   const [slot, setSlot] = useState<string>();
@@ -63,7 +64,7 @@ export function ManageActions({ token, locale, labels, picker, unavailable }: Pr
       )}
       {mode === "move" && (
         <section aria-label={labels.reschedule}>
-          <SlotPicker locale={locale} labels={picker} selected={slot} alternatives={alternatives} onSelect={(next) => { setSlot(next); }} />
+          <SlotPicker endpoint={`/api/availability?mode=${visit}`} locale={locale} labels={picker} selected={slot} alternatives={alternatives} onSelect={(next) => { setSlot(next); }} />
           <div className="mt-6 flex flex-col gap-3">
             {slot && <Button disabled={busy} onClick={() => run(() => moveAppointment(token, slot), labels.moved)}>{busy ? labels.working : labels.moveTo.replace("{slot}", slotLabel(slot, locale))}</Button>}
             <Button disabled={busy} variant="outline" onClick={() => setMode("idle")}>{labels.keep}</Button>

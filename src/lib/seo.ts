@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getPathname } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
+import { text } from "./localize";
 import { SITE_URL } from "./site";
 import type { Doctor, Settings } from "./types";
 
@@ -60,12 +61,12 @@ export const clinicJsonLd = (settings: Settings, locale: Locale, name: string) =
 export const physicianJsonLd = (doctor: Doctor, settings: Settings, locale: Locale) => ({
   "@context": "https://schema.org",
   "@type": "Physician",
-  name: doctor.name[locale],
-  description: doctor.title[locale],
+  name: text(doctor.name, locale),
+  description: text(doctor.title, locale),
   url: absoluteUrl(locale, `/doctors/${doctor.slug}`),
   ...(doctor.photo && { image: SITE_URL + doctor.photo }),
   telephone: settings.phoneE164,
-  address: settings.address.en,
+  address: text(settings.address, "en"),
   parentOrganization: { "@id": clinicId },
 });
 

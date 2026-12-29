@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { CalendarPlus, Navigation } from "lucide-react";
+import { CalendarPlus, Navigation, Video } from "lucide-react";
 import { getMessages, getTranslations } from "next-intl/server";
 import { ManageActions } from "@/components/booking/manage-actions";
 import { PhoneFallback } from "@/components/phone-fallback";
@@ -28,6 +28,7 @@ export default async function ManageBookingPage({ params }: PageProps<"/[locale]
   if (!booking) return <PhoneFallback title={t("manage.missingTitle")} text={t("manage.missingText")} />;
 
   const active = booking.status === "confirmed";
+  const isVideo = booking.mode === "video";
   const phone = <a href={`tel:${settings.phoneE164}`} className="inline-flex min-h-12 items-center font-medium text-tulsi underline underline-offset-4">{settings.phoneDisplay}</a>;
   return (
     <div className="container-page max-w-3xl! py-12 lg:py-20">
@@ -35,18 +36,21 @@ export default async function ManageBookingPage({ params }: PageProps<"/[locale]
       <dl className="mt-8 border-t border-line [&_dt]:text-small [&_dt]:text-muted">
         <div className="border-b border-line py-4"><dt>{t("manage.when")}</dt><dd className="font-heading text-h3 leading-snug text-neem">{slotLabel(booking.startAt, locale)}</dd></div>
         <div className="border-b border-line py-4"><dt>{t("manage.reference")}</dt><dd className="font-bold">{booking.reference}</dd></div>
-        {active && <div className="border-b border-line py-4"><dt>{t("manage.where")}</dt><dd>{text(settings.address, locale)}</dd></div>}
-        {active && <div className="border-b border-line py-4"><dt>{t("manage.bring")}</dt><dd>{t("visit.reports")}</dd><dd>{t("visit.fee")}</dd></div>}
+        {active && (isVideo
+          ? <div className="border-b border-line py-4"><dt>{t("manage.videoTitle")}</dt><dd>{booking.videoLink ? t("booking.videoClinic") : t("manage.videoWait")}</dd><dd className="mt-2">{t("booking.videoEmergency")}</dd></div>
+          : <div className="border-b border-line py-4"><dt>{t("manage.where")}</dt><dd>{text(settings.address, locale)}</dd></div>)}
+        {active && <div className="border-b border-line py-4"><dt>{t(isVideo ? "visit.title" : "manage.bring")}</dt><dd>{t(isVideo ? "manage.videoBring" : "visit.reports")}</dd><dd>{t("visit.fee")}</dd></div>}
       </dl>
       {active && (
         <>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button asChild><a href={`/api/calendar/${token}`} download="appointment.ics"><CalendarPlus aria-hidden />{t("manage.calendar")}</a></Button>
-            <Button asChild variant="outline"><a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(settings.mapQuery)}`}><Navigation aria-hidden />{t("actions.directions")}</a></Button>
+            {isVideo && booking.videoLink && <Button asChild><a href={booking.videoLink} target="_blank" rel="noopener noreferrer"><Video aria-hidden />{t("manage.videoJoin")}</a></Button>}
+            <Button asChild variant={isVideo && booking.videoLink ? "outline" : "primary"}><a href={`/api/calendar/${token}`} download="appointment.ics"><CalendarPlus aria-hidden />{t("manage.calendar")}</a></Button>
+            {!isVideo && <Button asChild variant="outline"><a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(settings.mapQuery)}`}><Navigation aria-hidden />{t("actions.directions")}</a></Button>}
           </div>
           <div className="mt-10 border-t border-line pt-8">
             {booking.canChange
-              ? <><p className="mb-5">{t("manage.saveLink")}</p><ManageActions token={token} locale={locale} labels={messages.manage} picker={messages.booking} unavailable={t("booking.errors.unavailable")} /></>
+              ? <><p className="mb-5">{t("manage.saveLink")}</p><ManageActions mode={booking.mode} token={token} locale={locale} labels={messages.manage} picker={messages.booking} unavailable={t("booking.errors.unavailable")} /></>
               : <><p>{t("manage.late")}</p>{phone}</>}
           </div>
         </>

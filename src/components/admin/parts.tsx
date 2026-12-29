@@ -33,7 +33,7 @@ export function BookingList({ bookings, lang, t }: { bookings: BookingRow[]; lan
         <li key={b._id.toString()}>
           <Link href={`/admin/bookings/${b._id.toString()}`} className={cn("grid min-h-16 grid-cols-[6.5rem_1fr] items-center gap-x-3 py-3 hover:bg-sage", b.status === "cancelled" && "text-muted line-through")}>
             <span className="font-bold">{formatTime(indiaTime(b.startAt), lang)}</span>
-            <span>{b.patient?.name} <span className="text-base text-muted">({b.patient?.age})</span><span className="block text-base text-muted">{concernLabel(b, lang, t)}{b.status !== "confirmed" && `, ${t[b.status as "completed" | "cancelled" | "no_show"]}`}</span></span>
+            <span>{b.patient?.name} <span className="text-base text-muted">({b.patient?.age})</span><span className="block text-base text-muted">{b.mode === "video" && `${t.modeVideo}, `}{concernLabel(b, lang, t)}{b.status !== "confirmed" && `, ${t[b.status as "completed" | "cancelled" | "no_show"]}`}</span></span>
           </Link>
         </li>
       ))}

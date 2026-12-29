@@ -39,7 +39,8 @@ Then set `consentOnFile` and `contentReviewed` to `true`, and host the files som
 
 - [ ] Who gets a login, and with which role: owner, doctor or reception
 - [ ] Whether the owner is also the doctor. Only a doctor can approve medical text
-- [ ] The right Google reviews listing
+- [ ] The right Google reviews listing, and its Place ID if reviews should also open on the site
+- [ ] Whether to offer video, on which weekdays, and with which meeting service. Needs the degree and registration number first
 
 ## Messages: needed before booking can open to the public
 

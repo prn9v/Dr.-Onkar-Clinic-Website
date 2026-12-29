@@ -5,6 +5,7 @@ import { Concerns } from "@/components/home/concerns";
 import { DoctorIntro } from "@/components/home/doctor-intro";
 import { Hero } from "@/components/home/hero";
 import { InsideClinic, PatientVideos } from "@/components/home/media";
+import { Reviews } from "@/components/home/reviews";
 import { FindUs, Visit } from "@/components/home/visit";
 import { JsonLd } from "@/components/json-ld";
 import { pageLocale } from "@/i18n/page-locale";
@@ -30,7 +31,7 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       <Panchakarma />
       <Prakriti />
       <InsideClinic />
-      {/* Google reviews go here in phase 5. The section stays hidden until there are some. */}
+      <Reviews />
       <PatientVideos />
       <Visit />
       <FindUs />

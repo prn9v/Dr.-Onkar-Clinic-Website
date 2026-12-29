@@ -6,7 +6,8 @@ import { PhoneFallback } from "@/components/phone-fallback";
 import { Link } from "@/i18n/navigation";
 import { pageLocale } from "@/i18n/page-locale";
 import { isBookingReady, isTestMode } from "@/lib/booking/messaging";
-import { getConcerns } from "@/lib/content";
+import { isVideoOffered } from "@/lib/booking/video";
+import { getConcerns, getDoctor, getSettings } from "@/lib/content";
 import { text } from "@/lib/localize";
 import { pageMetadata } from "@/lib/seo";
 
@@ -29,7 +30,7 @@ export default async function BookPage({ params }: PageProps<"/[locale]/book">) 
       </PhoneFallback>
     );
   }
-  const [messages, concerns] = await Promise.all([getMessages(), getConcerns()]);
+  const [messages, concerns, settings, doctor] = await Promise.all([getMessages(), getConcerns(), getSettings(), getDoctor()]);
   return (
     <>
       <PageHeader title={t("booking.title")} crumbs={[{ href: "/book", label: t("booking.title") }]}>
@@ -40,6 +41,10 @@ export default async function BookPage({ params }: PageProps<"/[locale]/book">) 
         <BookingForm
           locale={locale} labels={messages.booking}
           concerns={concerns.map((c) => ({ slug: c.slug, name: text(c.name, locale) ?? c.slug }))}
+          video={isVideoOffered(settings, doctor) ? {
+            doctor: text(doctor.name, locale) ?? "",
+            credentials: [doctor.qualifications ?? "", `${t("doctor.registration")}: ${[doctor.council, doctor.registrationNo].filter(Boolean).join(", ")}`],
+          } : undefined}
           // A new tab, so that reading the notice does not lose the form.
           privacyLink={<p><Link href="/privacy" target="_blank" className="inline-flex min-h-12 items-center underline underline-offset-4">{t("booking.privacyLink")}</Link></p>}
         />

@@ -136,6 +136,7 @@ export interface Settings {
   address: Localized;
   mapQuery: string;
   googleReviewsUrl?: string;
+  googlePlaceId?: string;
   weeklyHours: OpeningHours[];
   booking: BookingRules;
   holidayNotice?: Localized;

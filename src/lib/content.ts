@@ -4,10 +4,10 @@ import { join } from "node:path";
 import { cache } from "react";
 import * as seed from "@/data/clinic";
 import { concerns as seedConcerns } from "@/data/concerns";
-import { ConcernModel, DoctorModel, PackageModel, PatientVideoModel, SettingsModel, TreatmentModel } from "@/models/content";
+import { ConcernModel, DoctorModel, PackageModel, PatientVideoModel, PostModel, SettingsModel, TreatmentModel } from "@/models/content";
 import { connectDb } from "./db";
-import { isPackagePublic, isPreviewable, isPublic, isTreatmentPublic, isVideoCleared, PUBLIC_FILTER } from "./publishing";
-import type { CarePackage, Concern, Doctor, PatientVideo, Publishable, Settings, Treatment } from "./types";
+import { isPackagePublic, isPostPublic, isPreviewable, isPublic, isTreatmentPublic, isVideoCleared, PUBLIC_FILTER } from "./publishing";
+import type { CarePackage, Concern, Doctor, PatientVideo, Post, Publishable, Settings, Treatment } from "./types";
 
 /**
  * Every public page reads content through this file, which returns only cleared records.
@@ -31,6 +31,13 @@ export const getPackages = cache(async (): Promise<CarePackage[]> => {
   if (!hasDb()) return seed.packages.filter(isPackagePublic);
   await connectDb();
   return (await PackageModel.find(PUBLIC_FILTER).select("-draft").sort({ days: 1 }).lean<CarePackage[]>()).filter(isPackagePublic);
+});
+
+/** Newest first. Posts are written in the admin, so there are none without a database. */
+export const getPosts = cache(async (): Promise<Post[]> => {
+  if (!hasDb()) return [];
+  await connectDb();
+  return (await PostModel.find(PUBLIC_FILTER).select("-draft").sort({ reviewedAt: -1 }).lean<Post[]>()).filter(isPostPublic);
 });
 
 /**

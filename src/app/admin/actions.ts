@@ -46,6 +46,7 @@ const site = { publicSite: true };
 export const addBooking = async (data: FormData) => run((actor) => appointments.addBooking(actor, data));
 export const cancelBooking = async (id: string) => run((actor) => appointments.cancelByStaff(actor, id));
 export const moveBooking = async (id: string, data: FormData) => run((actor) => appointments.moveByStaff(actor, id, data.get("startAt")));
+export const saveVideoLink = async (id: string, data: FormData) => run((actor) => appointments.saveVideoLink(actor, id, data.get("videoLink")));
 export const markBooking = async (id: string, status: string) => run((actor) => appointments.markBooking(actor, id, status));
 export const resendMessage = async (id: string) => run((actor) => appointments.resendMessage(actor, id));
 export const settleMessage = async (id: string) => run((actor) => appointments.settleMessage(actor, id));

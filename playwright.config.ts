@@ -4,7 +4,7 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
-  workers: 3,
+  workers: 4,
   timeout: 40_000,
   reporter: "list",
   use: {
@@ -14,6 +14,8 @@ export default defineConfig({
     viewport: { width: 360, height: 760 },
     timezoneId: "America/New_York", // times must stay in India time on any phone
   },
+  // Switching on video changes the booking steps for everyone, so that test runs after the others.
+  projects: [{ name: "site", testIgnore: /video/ }, { name: "video", testMatch: /video/, dependencies: ["site"] }],
   webServer: {
     command: "npx tsx scripts/demo.ts start -p 3100",
     env: { DEMO_DB_PORT: "27117" },

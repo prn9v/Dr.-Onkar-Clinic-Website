@@ -26,16 +26,18 @@ interface Props {
   labels: Labels;
   concerns: { slug: string; name: string }[];
   privacyLink: React.ReactNode;
+  /** Given only when the clinic offers video consultations. */
+  video?: { doctor: string; credentials: string[] };
 }
 
-const STEPS = ["concern", "slot", "details", "otp"] as const;
+type Step = "concern" | "visit" | "slot" | "details" | "otp";
 const RESEND_SECONDS = 30;
 
-function Progress({ step, label }: { step: number; label: string }) {
+function Progress({ step, steps, label }: { step: number; steps: Step[]; label: string }) {
   return (
     <div className="flex items-center gap-3">
       <ol aria-hidden className="flex items-center gap-2">
-        {STEPS.map((name, i) => (
+        {steps.map((name, i) => (
           <li key={name} className="flex size-7 items-center justify-center">
             {i === step ? <StarOutline className="size-7 text-haldi" strokeWidth={3} /> : <span className={cn("size-3 rounded-full", i < step ? "bg-tulsi" : "bg-line")} />}
           </li>
@@ -46,9 +48,12 @@ function Progress({ step, label }: { step: number; label: string }) {
   );
 }
 
-export function BookingForm({ locale, labels, concerns, privacyLink }: Props) {
+export function BookingForm({ locale, labels, concerns, privacyLink, video }: Props) {
   const router = useRouter();
+  // With only one kind of visit there is nothing to ask.
+  const steps: Step[] = ["concern", ...(video ? ["visit" as const] : []), "slot", "details", "otp"];
   const [step, setStep] = useState(0);
+  const current = steps[step];
   const [concern, setConcern] = useState<string>();
   const [startAt, setStartAt] = useState<string>();
   const [alternatives, setAlternatives] = useState<SlotView[]>();
@@ -60,13 +65,15 @@ export function BookingForm({ locale, labels, concerns, privacyLink }: Props) {
 
   const form = useForm<DetailsInput, unknown, z.output<typeof detailsSchema>>({
     resolver: zodResolver(detailsSchema),
-    defaultValues: { patientName: "", age: "", mobile: "", forSomeoneElse: false, bookedBy: "", accompanyingAdult: "", marketing: false, website: "" },
+    defaultValues: { patientName: "", age: "", mobile: "", forSomeoneElse: false, bookedBy: "", accompanyingAdult: "", marketing: false, mode: "clinic", videoConsent: false, website: "" },
   });
   const { register, formState: { errors, isSubmitting } } = form;
-  const [forSomeoneElse, age] = useWatch({ control: form.control, name: ["forSomeoneElse", "age"] });
+  const [forSomeoneElse, age, mode] = useWatch({ control: form.control, name: ["forSomeoneElse", "age", "mode"] });
+  const isVideo = mode === "video";
 
   // Each step is a history entry, so the phone's own back button goes one step back and keeps the answers.
-  const go = (next: number) => {
+  const go = (name: Step) => {
+    const next = steps.indexOf(name);
     moved.current = true;
     setError(undefined);
     window.history.pushState({ ...window.history.state, bookingStep: next }, "");
@@ -93,30 +100,38 @@ export function BookingForm({ locale, labels, concerns, privacyLink }: Props) {
       .catch(() => ({ ok: false, error: "unavailable" }) as const);
     if (result.ok) {
       setHold({ token: result.hold, testCode: result.testCode });
-      go(3);
+      go("otp");
     } else if (result.error === "taken") {
       setHold(undefined);
       setStartAt(undefined);
       setAlternatives(result.alternatives);
-      go(1);
+      go("slot");
     } else setError(labels.errors[result.error]);
   })(event);
 
-  const title = [labels.concernTitle, labels.slotTitle, labels.detailsTitle, labels.otpTitle][step];
-  const chosen = startAt && <p className="mb-6 border-l-4 border-haldi bg-sage px-5 py-3">{labels.chosen}: <strong className="font-bold">{slotLabel(startAt, locale)}</strong></p>;
+  const title = current && { concern: labels.concernTitle, visit: labels.visitTitle, slot: labels.slotTitle, details: labels.detailsTitle, otp: labels.otpTitle }[current];
+  const chooseMode = (next: "clinic" | "video") => {
+    if (next !== mode) {
+      form.setValue("mode", next);
+      setStartAt(undefined); // video has its own days
+      setAlternatives(undefined);
+    }
+    go("slot");
+  };
+  const chosen = startAt && <p className="mb-6 border-l-4 border-haldi bg-sage px-5 py-3">{labels.chosen}: <strong className="font-bold">{slotLabel(startAt, locale)}</strong>{isVideo && `, ${labels.visitVideo}`}</p>;
   const fieldError = (name: ErrorKey & keyof DetailsInput) => errors[name] && labels.errors[name];
 
   return (
     <div ref={top} className="max-w-2xl scroll-mt-4 sm:scroll-mt-28">
-      <Progress step={step} label={labels.progress.replace("{number}", String(step + 1)).replace("{total}", String(STEPS.length))} />
+      <Progress step={step} steps={steps} label={labels.progress.replace("{number}", String(step + 1)).replace("{total}", String(steps.length))} />
       <h2 ref={heading} tabIndex={-1} className="mt-5 mb-6 outline-none">{title}</h2>
 
-      {step === 0 && (
+      {current === "concern" && (
         <ul className="space-y-3">
           {[...concerns, { slug: OTHER_CONCERN, name: labels.other }].map((item) => (
             <li key={item.slug}>
               <button
-                type="button" aria-pressed={concern === item.slug} onClick={() => { setConcern(item.slug); go(1); }}
+                type="button" aria-pressed={concern === item.slug} onClick={() => { setConcern(item.slug); go(video ? "visit" : "slot"); }}
                 className={cn("flex min-h-16 w-full items-center justify-between gap-4 rounded-control border px-5 py-3 text-left hover:border-tulsi hover:bg-sage", concern === item.slug ? "border-2 border-tulsi bg-sage font-medium" : "border-muted bg-white")}
               >
                 <span>{item.name}{item.slug === OTHER_CONCERN && <span className="block text-base font-normal text-muted">{labels.otherHint}</span>}</span>
@@ -127,11 +142,31 @@ export function BookingForm({ locale, labels, concerns, privacyLink }: Props) {
         </ul>
       )}
 
-      {step === 1 && (
-        <SlotPicker locale={locale} labels={labels} selected={startAt} alternatives={alternatives} onSelect={(slot) => { setStartAt(slot); setAlternatives(undefined); go(2); }} />
+      {current === "visit" && video && (
+        <div className="space-y-3">
+          {([["clinic", labels.visitClinic], ["video", labels.visitVideo]] as const).map(([value, name]) => (
+            <button
+              key={value} type="button" onClick={() => chooseMode(value)} aria-describedby={value === "video" ? "about-video" : undefined}
+              className="flex min-h-16 w-full items-center justify-between gap-4 rounded-control border border-muted bg-white px-5 py-3 text-left hover:border-tulsi hover:bg-sage"
+            >
+              <span>{name}{value === "video" && <span className="block text-base text-muted">{labels.visitVideoHint}</span>}</span>
+              <ArrowRight aria-hidden className="shrink-0 text-tulsi" />
+            </button>
+          ))}
+          <div id="about-video" className="border-l-4 border-haldi bg-sage px-5 py-4 text-base">
+            <p>{labels.videoWith}: <strong>{video.doctor}</strong></p>
+            {video.credentials.map((line) => <p key={line}>{line}</p>)}
+            <p className="mt-3 font-medium">{labels.videoEmergency}</p>
+            <p className="mt-2">{labels.videoClinic}</p>
+          </div>
+        </div>
       )}
 
-      {step === 2 && (
+      {current === "slot" && (
+        <SlotPicker key={mode} endpoint={`/api/availability?mode=${mode}`} locale={locale} labels={labels} selected={startAt} alternatives={alternatives} onSelect={(slot) => { setStartAt(slot); setAlternatives(undefined); go("details"); }} />
+      )}
+
+      {current === "details" && (
         <form onSubmit={submitDetails} noValidate className="space-y-5">
           {chosen}
           <Field id="patient-name" label={labels.patientName} error={fieldError("patientName")}>
@@ -156,6 +191,14 @@ export function BookingForm({ locale, labels, concerns, privacyLink }: Props) {
               <input {...register("bookedBy")} {...describedBy("booked-by", !!errors.bookedBy)} autoComplete="off" maxLength={80} required className={controlStyle} />
             </Field>
           )}
+          {isVideo && (
+            <div>
+              <label className="flex min-h-12 cursor-pointer items-start gap-3 py-2">
+                <input {...register("videoConsent")} {...describedBy("video-consent", !!errors.videoConsent)} type="checkbox" required className="mt-0.5 size-6 shrink-0 accent-tulsi" />{labels.videoConsent}
+              </label>
+              {errors.videoConsent && <p id="video-consent-error" className="text-base text-brick">{labels.errors.videoConsent}</p>}
+            </div>
+          )}
           <div className="absolute -left-[9999px]" aria-hidden><label>Website<input {...register("website")} tabIndex={-1} autoComplete="off" /></label></div>
           <label className="flex min-h-12 cursor-pointer items-start gap-3 py-2 text-base">
             <input {...register("marketing")} type="checkbox" className="mt-0.5 size-6 shrink-0 accent-tulsi" />{labels.marketing}
@@ -166,13 +209,13 @@ export function BookingForm({ locale, labels, concerns, privacyLink }: Props) {
         </form>
       )}
 
-      {step === 3 && hold && (
+      {current === "otp" && hold && (
         <>
           {chosen}
           <OtpStep
             key={hold.token} labels={labels} hold={hold} mobile={form.getValues("mobile")}
             onConfirmed={(token) => router.replace(`/${locale}/booking/${token}`)}
-            onRestart={() => { setHold(undefined); setStartAt(undefined); go(1); }}
+            onRestart={() => { setHold(undefined); setStartAt(undefined); go("slot"); }}
           />
         </>
       )}

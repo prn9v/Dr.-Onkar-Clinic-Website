@@ -1,14 +1,14 @@
-import { existsSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import mongoose from "mongoose";
 import { hashPassword, PASSWORD_MIN } from "@/lib/admin/password";
 import { connectDb } from "@/lib/db";
 import { UserModel } from "@/models/admin";
+import { loadEnv } from "./env";
 
 /** Creates the first owner. Everyone else is added in the admin panel. The password is typed here and is never shown. */
 async function main() {
-  if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+  loadEnv();
   await connectDb();
   let hidden = false;
   const output = new Writable({ write: (chunk, _, done) => { if (!hidden) process.stdout.write(chunk); done(); } });

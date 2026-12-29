@@ -17,11 +17,14 @@ export const detailsSchema = z
     bookedBy: optionalName,
     accompanyingAdult: optionalName,
     marketing: z.boolean(),
+    mode: z.enum(["clinic", "video"]).default("clinic"),
+    videoConsent: z.boolean().default(false),
     website: z.string().max(200),
   })
-  // "when" makes these two run even while another field is wrong, so that all messages appear together.
+  // "when" makes these three run even while another field is wrong, so that all messages appear together.
   .refine((d) => !d.forSomeoneElse || (d.bookedBy ?? "").trim().length >= 2, { path: ["bookedBy"], when: () => true })
-  .refine((d) => !(Number(d.age) < ADULT_AGE) || (d.accompanyingAdult ?? "").trim().length >= 2, { path: ["accompanyingAdult"], when: () => true });
+  .refine((d) => !(Number(d.age) < ADULT_AGE) || (d.accompanyingAdult ?? "").trim().length >= 2, { path: ["accompanyingAdult"], when: () => true })
+  .refine((d) => d.mode !== "video" || d.videoConsent === true, { path: ["videoConsent"], when: () => true });
 
 export type DetailsInput = z.input<typeof detailsSchema>;
 

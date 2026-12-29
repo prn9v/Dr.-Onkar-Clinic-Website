@@ -24,7 +24,7 @@ export async function Visit() {
         </div>
         <div>
           <h3 className="mb-5">{t("faqTitle")}</h3>
-          <Accordion items={faq} />
+          <Accordion heading="h4" items={faq} />
         </div>
       </div>
     </section>

@@ -2,12 +2,20 @@ import "server-only";
 import { z } from "zod";
 import { doctor as seedDoctor } from "@/data/clinic";
 import { getDoctor } from "@/lib/content";
-import { addDays, fromIndia } from "@/lib/time";
+import { hasCredentials } from "@/lib/booking/video";
+import { addDays, fromIndia, indiaDate, weekday } from "@/lib/time";
 import { DoctorModel, SettingsModel } from "@/models/content";
 import { audit } from "./audit";
 import { findClaims } from "./claims";
 import { AdminError, assertCan } from "./errors";
 import { can, type Actor } from "./roles";
+import { activeBookings, describeBookings } from "./schedule";
+
+/** Video bookings that a change would leave without a video day. Nothing is cancelled: staff call the patients. */
+async function checkVideoBookings(videoDays: number[], confirmed: FormDataEntryValue | null, now = new Date()) {
+  const affected = (await activeBookings({ mode: "video", startAt: { $gt: now } }, now)).filter((a) => !videoDays.includes(weekday(indiaDate(a.startAt))));
+  if (affected.length && confirmed !== "yes") throw new AdminError("affected", describeBookings(affected));
+}
 
 /** For short public texts outside the content editor: the same rule, a doctor and a recorded reason. Returns the note for the log. */
 function checkClaims(actor: Actor, texts: (string | undefined)[], reason: FormDataEntryValue | null) {
@@ -49,8 +57,8 @@ export async function saveSettings(actor: Actor, data: FormData) {
   const offerText = localized(values, "offer");
   if (offerOn && (!offerFrom || !offerTo || !offerText || offerTo < offerFrom)) throw new AdminError("offerDates");
   const videoOn = data.get("video") === "on";
-  // Telemedicine guidelines expect patients to see the registration number first.
-  if (videoOn && !(await getDoctor()).registrationNo) throw new AdminError("registration");
+  if (videoOn && !hasCredentials(await getDoctor())) throw new AdminError("registration");
+  if (!videoOn) await checkVideoBookings([], data.get("confirmed"));
   const holidayNotice = localized(values, "notice");
   const { phoneDisplay, whatsappUrl, email, instagramClinic, instagramDoctor, mapQuery } = input;
   await SettingsModel.updateOne({ key: "clinic" }, {
@@ -68,7 +76,11 @@ export async function saveSettings(actor: Actor, data: FormData) {
 export async function saveReviewsLink(actor: Actor, data: FormData) {
   assertCan(actor, "publish");
   const url = z.union([z.literal(""), link(/^https:\/\/(www\.google\.[a-z.]+|maps\.google\.[a-z.]+|google\.com|g\.page|maps\.app\.goo\.gl|share\.google|search\.google\.com)\/\S+$/)]).parse(String(data.get("url") ?? "").trim());
-  await SettingsModel.updateOne({ key: "clinic" }, url ? { $set: { googleReviewsUrl: url } } : { $unset: { googleReviewsUrl: 1 } });
+  const placeId = z.union([z.literal(""), z.string().regex(/^[\w-]{20,300}$/)]).parse(String(data.get("placeId") ?? "").trim());
+  if (placeId && !url) throw new AdminError("invalid"); // Google requires a way to its own page
+  const fields = { googleReviewsUrl: url, googlePlaceId: placeId };
+  const keep = (filled: boolean) => Object.fromEntries(Object.entries(fields).filter(([, value]) => Boolean(value) === filled));
+  await SettingsModel.updateOne({ key: "clinic" }, { $set: keep(true), $unset: keep(false) });
   await audit(actor, "reviews");
 }
 
@@ -91,10 +103,11 @@ export async function saveDoctor(actor: Actor, data: FormData) {
     fee: input.fee === "" ? undefined : input.fee,
     videoDays: [0, 1, 2, 3, 4, 5, 6].filter((d) => data.get(`video.${d}`) === "on"),
   };
+  const canVideo = hasCredentials(input);
+  await checkVideoBookings(canVideo ? (fields.videoDays as number[]) : [], data.get("confirmed"));
   const isEmpty = (value: unknown) => value === undefined || value === "";
   const split = (empty: boolean) => Object.entries(fields).filter(([, value]) => isEmpty(value) === empty);
   await DoctorModel.updateOne({ slug: seedDoctor.slug }, { $set: Object.fromEntries(split(false)), $unset: Object.fromEntries(split(true).map(([key]) => [key, 1])) }, { runValidators: true });
-  // Video must not stay on without a registration number.
-  if (!input.registrationNo) await SettingsModel.updateOne({ key: "clinic" }, { $set: { "features.video": false } });
+  if (!canVideo) await SettingsModel.updateOne({ key: "clinic" }, { $set: { "features.video": false } });
   await audit(actor, "doctor", undefined, note);
 }

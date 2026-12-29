@@ -24,6 +24,7 @@ Rules for both: no health concern, no offers and no promises. Ask fluent Marathi
 | `{{time}}` | 11:30 am |
 | `{{reference}}` | SV-7KQ2MP |
 | `{{link}}` | the private page where the patient can change or cancel |
+| `{{meeting}}` | the meeting link for a video consultation, or the private page while staff have not added one |
 
 ## Otp
 
@@ -104,3 +105,51 @@ Name: `clinic_booking_reminder`. Category: Utility. Sent: 10:00 am on the day be
 **English**
 
 > Namaskar {{name}}, your appointment at Shri Vishwamitra Clinic is on {{date}} at {{time}}. Please bring your old reports. To change or cancel: {{link}} Thank you.
+
+## Video confirmation
+
+Name: `clinic_video_confirmed`. Category: Utility. Sent: When a video consultation is booked. Replaces "Confirmation".
+
+**Marathi**
+
+> नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकसोबतचा आपला व्हिडिओ सल्ला निश्चित झाला आहे. दिनांक: {{date}}, वेळ: {{time}}. संदर्भ क्रमांक: {{reference}}. त्या वेळी या लिंकवरून जोडा: {{meeting}} बदल किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.
+
+**Hindi**
+
+> नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक के साथ आपका वीडियो परामर्श तय हो गया है। दिनांक: {{date}}, समय: {{time}}. संदर्भ संख्या: {{reference}}. उस समय इस लिंक से जुड़ें: {{meeting}} बदलने या रद्द करने के लिए: {{link}} धन्यवाद।
+
+**English**
+
+> Namaskar {{name}}, your video consultation with Shri Vishwamitra Clinic is booked. Date: {{date}}, time: {{time}}. Reference: {{reference}}. Join at that time with this link: {{meeting}} To change or cancel: {{link}} Thank you.
+
+## Video link
+
+Name: `clinic_video_link`. Category: Utility. Sent: When staff add or change the meeting link.
+
+**Marathi**
+
+> नमस्कार {{name}}, {{date}} रोजी {{time}} वाजता श्री विश्वमित्र क्लिनिकसोबतच्या आपल्या व्हिडिओ सल्ल्याची लिंक: {{meeting}} बदल किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.
+
+**Hindi**
+
+> नमस्कार {{name}}, {{date}} को {{time}} बजे श्री विश्वमित्र क्लिनिक के साथ आपके वीडियो परामर्श का लिंक: {{meeting}} बदलने या रद्द करने के लिए: {{link}} धन्यवाद।
+
+**English**
+
+> Namaskar {{name}}, here is the link for your video consultation with Shri Vishwamitra Clinic on {{date}} at {{time}}: {{meeting}} To change or cancel: {{link}} Thank you.
+
+## Video reminder
+
+Name: `clinic_video_reminder`. Category: Utility. Sent: 10:00 am on the day before. Replaces "Reminder".
+
+**Marathi**
+
+> नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकसोबतचा आपला व्हिडिओ सल्ला {{date}} रोजी {{time}} वाजता आहे. त्या वेळी या लिंकवरून जोडा: {{meeting}} बदल किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.
+
+**Hindi**
+
+> नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक के साथ आपका वीडियो परामर्श {{date}} को {{time}} बजे है। उस समय इस लिंक से जुड़ें: {{meeting}} बदलने या रद्द करने के लिए: {{link}} धन्यवाद।
+
+**English**
+
+> Namaskar {{name}}, your video consultation with Shri Vishwamitra Clinic is on {{date}} at {{time}}. Join at that time with this link: {{meeting}} To change or cancel: {{link}} Thank you.

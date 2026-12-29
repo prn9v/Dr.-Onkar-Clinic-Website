@@ -1,0 +1,79 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { DEMO_PASSWORD } from "../scripts/demo-users";
+
+const LINK = "https://meet.example.com/abc-defg-hij";
+
+test("the doctor offers video, a patient books it and staff send the link", async ({ page, browser }) => {
+  await page.context().addCookies([{ name: "admin_lang", value: "en", domain: "localhost", path: "/admin" }]);
+  await page.goto("/admin/login");
+  await page.locator("#login").fill("owner");
+  await page.locator("#password").fill(DEMO_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Today");
+
+  await page.goto("/admin/settings");
+  await page.locator("[name=video]").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Enter the doctor's degree and registration number")).toBeVisible();
+  await page.goto("/admin/doctor");
+  await page.locator("#qualifications").fill("TEST DEGREE");
+  await page.locator("#registrationNo").fill("TEST-NUMBER");
+  for (const day of [1, 2, 3, 4, 5, 6]) await page.locator(`[name="video.${day}"]`).check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.goto("/admin/settings");
+  await page.locator("[name=video]").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  const patient = await (await browser.newContext({ baseURL: "http://localhost:3100", viewport: { width: 360, height: 760 } })).newPage();
+  const problems: string[] = [];
+  patient.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+  const axe = async () => expect((await new AxeBuilder({ page: patient }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
+  await patient.goto("/en/book");
+  await patient.locator("main ul button").first().click();
+  await expect(patient.getByText("TEST DEGREE")).toBeVisible();
+  await expect(patient.getByText("TEST-NUMBER")).toBeVisible();
+  await expect(patient.getByText("Video is not suitable for emergencies.")).toBeVisible();
+  await axe();
+  await patient.getByRole("button", { name: "Video consultation" }).click();
+  await patient.locator('[role="group"] button').last().click();
+  await patient.locator("#patient-name").fill("Video Person");
+  await patient.locator("#patient-age").fill("40");
+  await patient.locator("#patient-mobile").fill("9812345678");
+  await patient.getByRole("button", { name: "Send OTP" }).click();
+  await expect(patient.getByText("Please agree to the video consultation first.")).toBeVisible();
+  await axe();
+  await patient.locator("[name=videoConsent]").check();
+  await patient.getByRole("button", { name: "Send OTP" }).click();
+  await patient.locator("#otp").fill(/\d{6}/.exec(await patient.getByTestId("test-code").innerText())![0]);
+  await patient.locator("main form button[type=submit]").click();
+  await expect(patient.getByText("The meeting link will appear here")).toBeVisible();
+  await expect(patient.getByText("Janata Complex", { exact: false }).locator("visible=true").and(patient.locator("main *"))).toHaveCount(0);
+  await axe();
+  const reference = /SV-\w{6}/.exec(await patient.locator("main").innerText())![0];
+
+  const day = await patient.locator("main dd").first().innerText();
+  await page.goto("/admin/bookings?view=week");
+  if (!(await page.getByText("Video Person").count())) await page.getByRole("link", { name: "Later" }).click();
+  await page.getByText("Video Person").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(reference);
+  expect(day).toBeTruthy();
+  await page.locator("#videoLink").fill(LINK);
+  await page.getByRole("button", { name: "Save and send the link" }).click();
+  await expect(page.locator("#videoLink")).toHaveValue(LINK);
+
+  await expect(async () => {
+    await patient.reload();
+    await expect(patient.getByRole("link", { name: "Join the video call" })).toHaveAttribute("href", LINK, { timeout: 500 });
+  }).toPass();
+  await patient.getByRole("button", { name: "Change the time" }).click();
+  await patient.locator('[role="group"] button').first().click();
+  await patient.locator("main section > div:last-child button").first().click();
+  await expect(patient.getByText("Your appointment has been moved.")).toBeVisible();
+  expect(problems).toEqual([]);
+
+  await patient.goto("/en/doctors/dr-onkar-kondolikar");
+  await expect(patient.getByText("Monday, Tuesday, Wednesday")).toBeVisible();
+});

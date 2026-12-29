@@ -5,8 +5,8 @@ export interface Interval { startAt: Date; endAt: Date }
 export interface SlotView { startAt: string; time: string }
 export interface DayView {
   date: string;
-  /** over: open today, but no time is left. */
-  state: "open" | "closed" | "full" | "over";
+  /** over: open today, but no time is left. noVideo: the clinic is open, but not for video. */
+  state: "open" | "closed" | "full" | "over" | "noVideo";
   slots: SlotView[];
 }
 

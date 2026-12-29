@@ -23,6 +23,19 @@ Open `/admin` on the clinic's website and sign in. On a phone, use the bar at th
 
 Press **Add a booking**, fill in the details, choose a free time and save. Ask the patient for permission to store the details before you tick the box. A patient under 18 needs an adult's name.
 
+## Video consultations
+
+1. On the **Doctor** page, fill in the degree and registration number and tick the video days.
+2. The owner switches video on in **Settings**.
+3. For each video booking, create a new meeting in Google Meet or a similar service, open the booking, paste the link and press **Save and send the link**.
+
+**Today** warns you about video bookings in the next 24 hours without a link. A patient under 18 needs an adult present. Video is never for emergencies. Do not record calls.
+
+## Articles and reviews
+
+- **Articles:** write and approve them like any other page. The link to the articles appears on the site with the first one.
+- **Google reviews:** save the link to the right Google listing. Never type or copy a review. Google does not allow choosing which ones to show.
+
 ## Leave
 
 Open **Slots and leave**. For a full day, fill in the dates only. For a few hours, also fill in both times.

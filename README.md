@@ -25,8 +25,9 @@ The seed adds missing records only. It never overwrites existing ones.
 | `npm run demo` | Local site with booking and a temporary database |
 | `npm run check` | Type-check, lint, tests and production build |
 | `npm test` | Tests. The first run downloads a MongoDB binary for the database tests |
-| `npm run test:e2e` | Booking in three languages and the admin panel, in Chrome at 360 px. Run `npm run build` first |
+| `npm run test:e2e` | Booking, video, the admin panel and automatic accessibility checks, in Chrome. Run `npm run build` first |
 | `npm run admin:create` | Add the first owner of the admin panel |
+| `npm run launch:check` | Lists what is missing before launch. Changes nothing |
 | `npm run db:seed` | Add missing seed records to MongoDB |
 
 ## Admin panel
@@ -49,7 +50,7 @@ The panel is at `/admin`, in Marathi and English. How to use it: [मराठ�
 | `src/messages` | Interface text in three languages. A missing key is a type error |
 | `src/lib/content.ts` | The only way public pages read content. Returns cleared records only |
 | `src/lib/publishing.ts` | The rule for what is public |
-| `src/lib/nav.ts` | Menu links, and the routes that still show "being prepared" |
+| `src/lib/nav.ts` | Menu links |
 | `src/app/globals.css` | Colours, type sizes and motion |
 
 ## Enquiries
@@ -67,6 +68,16 @@ The panel is at `/admin`, in Marathi and English. How to use it: [मराठ�
 - Patients can move or cancel from their private link until two hours before. Opening the link never changes anything.
 - `vercel.json` calls `/api/cron/reminders` every day at 10:00 in India for the next day's appointments. It needs `CRON_SECRET`. The same job deletes the details of people who did not finish booking, after a day.
 
+## Video, reviews and blog
+
+- **Video** is offered only when it is switched on, the doctor's degree and registration number are saved, and at least one weekday is chosen. The calls take place on an outside service; staff paste the link.
+- **Reviews** come from Google when a visitor taps, and are never stored, as Google's terms require. Reviews that the claim checker flags are left out, and the page says so.
+- **Articles** are written in the admin and need the doctor's approval. `/blog` is linked and listed for search engines only once there is one.
+
+## Going live
+
+Follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). What was checked for security, and what is still open: [docs/SECURITY_REVIEW.md](docs/SECURITY_REVIEW.md).
+
 ## Publishing rules
 
 - A record is public only when `status` is `published` **and** `legalStatus` is `publish`.
@@ -82,4 +93,4 @@ The panel is at `/admin`, in Marathi and English. How to use it: [मराठ�
 - [x] Phase 2, Content: treatments, concerns, doctor, clinic, contact, packages, quiz, SEO
 - [x] Phase 3, Booking: slots, holds, OTP, manage link, reminders (messages mocked)
 - [x] Phase 4, Admin: login, roles, bookings, leave, content with approval, claim checker, settings, users, log
-- [ ] Phase 5, Launch: video consultation, reviews, blog, accessibility, performance and security review
+- [x] Phase 5, Launch: video consultation, reviews, blog, accessibility, performance, security review, deployment guide

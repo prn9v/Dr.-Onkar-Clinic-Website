@@ -87,8 +87,6 @@
     "showMap": "Show map", "mapNote": "The map loads from Google when you tap.", "mapTitle": "Map showing the clinic's address"
   },
   "soon": {
-    "title": "This page is being prepared",
-    "text": "Until it is ready, please call or send a WhatsApp message. The clinic will help you.",
     "bookTitle": "Book by phone or WhatsApp",
     "bookText": "Online booking is being prepared. For now, call or send a WhatsApp message to fix your appointment."
   },
@@ -136,6 +134,7 @@
     "itemDescription": "{name}: common signs, how the Ayurvedic doctor in Yavatmal assesses it, daily care and when to seek urgent help."
   },
   "doctorPage": {
+    "video": "Video consultation",
     "metaTitle": "Dr. Onkar A. Kondolikar, Ayurvedic doctor in Yavatmal",
     "metaDescription": "Dr. Onkar A. Kondolikar, Ayurvedacharya and Panchakarma specialist, sees patients on Arni Road, Yavatmal, Monday to Saturday.",
     "approach": "Approach", "timings": "Timings", "details": "Details", "experience": "Experience",
@@ -189,7 +188,39 @@
     "share": "Share on WhatsApp", "shareText": "My Ayurvedic prakriti: {type}. Find yours:", "discuss": "Discuss this with Dr. Kondolikar"
   },
   "policy": { "draft": "Draft for legal review" },
+  "blog": {
+    "metaTitle": "Articles on Ayurveda | Shri Vishwamitra Clinic, Yavatmal",
+    "metaDescription": "Plain articles about Ayurveda, food and daily routine. The doctor has reviewed each one.",
+    "title": "Health articles",
+    "short": "Articles",
+    "lead": "General information about Ayurveda, food and daily routine. The doctor has reviewed each article.",
+    "empty": "No articles have been published yet."
+  },
+  "reviews": {
+    "title": "Reviews on Google",
+    "lead": "People wrote these reviews on Google themselves. The clinic does not write or change them.",
+    "link": "Read our reviews on Google",
+    "show": "Show reviews here",
+    "loading": "Loading reviews…",
+    "note": "The reviews load from Google when you tap.",
+    "order": "In Google's order of relevance. Reviews that name certain illnesses or promise results are not shown here. You can read all of them on Google.",
+    "checked": "Google does not verify reviews, but removes fake ones when it finds them.",
+    "none": "There are no reviews to show here at the moment. Please look on Google.",
+    "error": "The reviews could not be loaded. Please look on Google.",
+    "stars": "{rating} out of 5 stars",
+    "source": "See the original review",
+    "translated": "Translated by Google"
+  },
   "booking": {
+    "visitTitle": "How would you like to see the doctor?",
+    "visitClinic": "Visit the clinic",
+    "visitVideo": "Video consultation",
+    "visitVideoHint": "From home, on a phone with internet",
+    "videoWith": "Your doctor for the video consultation",
+    "videoEmergency": "Video is not suitable for emergencies. In an emergency, go to the nearest hospital or call 108.",
+    "videoClinic": "The doctor may ask you to come to the clinic for an examination.",
+    "videoConsent": "The patient agrees to a consultation by video. If the patient is under 18, an adult will be present during the call.",
+    "noVideo": "No video",
     "metaTitle": "Book an appointment with an Ayurvedic doctor in Yavatmal",
     "metaDescription": "Choose a date and time at Shri Vishwamitra clinic, Arni Road, Yavatmal. Book for yourself or for a family member in about a minute.",
     "title": "Book an appointment", "testMode": "Test mode: no real SMS or WhatsApp message is sent.",
@@ -211,6 +242,7 @@
     "testCode": "Test mode. Your OTP is {code}", "verify": "Confirm appointment", "resend": "Send again", "resendWait": "Send again in {seconds} seconds", "resent": "A new OTP has been sent.",
     "chooseAgain": "Choose a time again",
     "errors": {
+      "videoConsent": "Please agree to the video consultation first.",
       "patientName": "Please write the patient's name.", "age": "Please write the age in years, from 0 to 120.", "mobile": "Please write a 10-digit mobile number.",
       "bookedBy": "Please write your name.", "accompanyingAdult": "Please write the name of the adult who will come along.",
       "code": "Please write the 6-digit OTP.", "wrong": "That OTP is not correct. Attempts left: {left}", "locked": "Too many wrong attempts. Please ask for a new OTP.",
@@ -220,6 +252,10 @@
     }
   },
   "manage": {
+    "videoTitle": "Video consultation",
+    "videoWait": "The meeting link will appear here when the clinic adds it. You will also get it in a message.",
+    "videoJoin": "Join the video call",
+    "videoBring": "Keep your old reports and current prescriptions near you. Sit in a quiet place with good internet.",
     "title": "Your appointment", "confirmed": "Your appointment is booked", "cancelled": "This appointment is cancelled", "past": "This appointment is over",
     "reference": "Reference", "when": "Date and time", "where": "Address", "bring": "Before you come",
     "saveLink": "Keep this page's link. You can change or cancel your appointment here.",

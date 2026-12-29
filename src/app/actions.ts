@@ -3,13 +3,10 @@
 import { headers } from "next/headers";
 import * as booking from "@/lib/booking/service";
 import type { EnquiryResult } from "@/lib/enquiry";
+import { ipOf } from "@/lib/ip";
 import { saveEnquiry } from "@/lib/save-enquiry";
 
-/** The host must set these headers itself, as Vercel does. See README. */
-async function callerIp() {
-  const list = await headers();
-  return list.get("x-real-ip") ?? list.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-}
+const callerIp = async () => ipOf(await headers());
 
 /** Turns an unexpected failure into an answer the page can show, and logs only the kind of error. */
 async function guarded<T>(work: () => Promise<T>) {

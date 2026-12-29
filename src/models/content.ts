@@ -114,6 +114,7 @@ export const SettingsModel = model<Settings & { key: string }>("Settings", {
   address: localized(true),
   mapQuery: { type: String, required: true },
   googleReviewsUrl: String,
+  googlePlaceId: String,
   weeklyHours: [{ _id: false, day: { type: Number, min: 0, max: 6 }, open: String, close: String }],
   booking: {
     slotMinutes: { type: Number, min: 5 },

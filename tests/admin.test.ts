@@ -9,7 +9,8 @@ import { hashPassword } from "@/lib/admin/password";
 import type { Role } from "@/lib/admin/roles";
 import { getAvailability, getBooking } from "@/lib/booking/service";
 import { manageToken } from "@/lib/booking/notify";
-import { getConcerns, getSettings, getTreatments } from "@/lib/content";
+import { missingVideoLinks } from "@/lib/admin/appointments";
+import { getConcerns, getPosts, getSettings, getTreatments } from "@/lib/content";
 import { connectDb } from "@/lib/db";
 import { seedDatabase } from "@/lib/seed";
 import { addDays, indiaDate, weekday } from "@/lib/time";
@@ -313,6 +314,80 @@ describe("leave and hours", () => {
   });
 });
 
+describe("video consultations", () => {
+  const link = "https://meet.example.com/abc-defg-hij";
+  const day = openDay();
+  const doctorForm = (over: Record<string, string> = {}) => form({ "name.mr": "डॉ.", "name.en": "Dr.", "title.mr": "वैद्य", qualifications: "TEST", registrationNo: "TEST", [`video.${weekday(day)}`]: "on", ...over });
+  const video = (over: Record<string, string> = {}) => booking(at("11:00"), { mode: "video", videoConsent: "on", ...over });
+  beforeEach(async () => {
+    await DoctorModel.updateOne({}, { qualifications: "TEST", registrationNo: "TEST", videoDays: [weekday(day)] });
+    await SettingsModel.updateOne({}, { "features.video": true });
+    await as("reception");
+  });
+  afterAll(async () => {
+    await DoctorModel.updateOne({}, { $unset: { qualifications: 1, registrationNo: 1, videoDays: 1 } });
+    await SettingsModel.updateOne({}, { "features.video": false });
+  });
+  const add = async () => { const r = await actions.addBooking(video()); if (!r.ok) throw new Error(r.error); return r.value!; };
+
+  it("need consent and a video day", async () => {
+    expect(await actions.addBooking(video({ videoConsent: "" }))).toMatchObject({ error: "videoConsent" });
+    const other = [1, 2, 3].map((n) => addDays(day, n)).find((d) => weekday(d) !== 0)!;
+    expect(await actions.addBooking(booking(at("11:00", other), { mode: "video", videoConsent: "on" }))).toMatchObject({ error: "taken" });
+    expect(await stored(await add())).toMatchObject({ mode: "video" });
+    expect((await PatientModel.findOne().lean())?.consents.map((c) => c.purpose)).toEqual(["booking", "video"]);
+  });
+
+  it("get their link from staff, who never write it in the log", async () => {
+    const id = await add();
+    for (const wrong of ["javascript:alert(1)", "http://meet.example.com/a", "https://user@evil.example/a", "meet"]) expect(await actions.saveVideoLink(id, form({ videoLink: wrong }))).toMatchObject({ error: "invalid" });
+    const token = manageToken((await stored(id))!);
+    expect((await getBooking(token))?.videoLink).toBeUndefined();
+    expect(await actions.saveVideoLink(id, form({ videoLink: link }))).toMatchObject({ ok: true });
+    expect((await getBooking(token))?.videoLink).toBe(link);
+    expect(await MessageModel.countDocuments({ kind: "videoLink", state: "sent" })).toBe(1);
+    expect(JSON.stringify(await AuditLogModel.find().lean())).not.toContain(link);
+    await actions.cancelBooking(id);
+    expect((await getBooking(token))?.videoLink).toBeUndefined();
+  });
+
+  it("without a link are listed one day before", async () => {
+    const id = await add();
+    const actor = { id: users.reception, name: "", role: "reception", isDoctor: false, mustChangePassword: false } as const;
+    const { startAt } = (await stored(id))!;
+    const before = (hours: number) => new Date(startAt.getTime() - hours * 3_600_000);
+    expect(await missingVideoLinks(actor, before(25))).toHaveLength(0);
+    expect(await missingVideoLinks(actor, before(23))).toHaveLength(1);
+    await actions.saveVideoLink(id, form({ videoLink: link }));
+    expect(await missingVideoLinks(actor, before(23))).toHaveLength(0);
+  });
+
+  it("are listed before the doctor removes their day", async () => {
+    await add();
+    await as("doctor");
+    expect(await actions.saveDoctor(doctorForm({ [`video.${weekday(day)}`]: "" }))).toMatchObject({ error: "affected" });
+    expect(await actions.saveDoctor(doctorForm())).toMatchObject({ ok: true });
+    expect(await actions.saveDoctor(doctorForm({ [`video.${weekday(day)}`]: "", confirmed: "yes" }))).toMatchObject({ ok: true });
+    expect(await AppointmentModel.countDocuments({ status: "confirmed" })).toBe(1);
+  });
+});
+
+describe("articles", () => {
+  it("are public only after the doctor's approval, and without their draft", async () => {
+    await as("reception");
+    expect(await actions.createContent("posts", form({ mr: "चाचणी लेख", en: "Test article" }))).toMatchObject({ ok: true, value: "test-article" });
+    await actions.saveDraft("posts", "test-article", "", form({ "name.mr": "चाचणी लेख", "summary.mr": "सारांश", "body.mr": "मजकूर" }));
+    const { version } = (await findContent("posts", "test-article"))!.draft!;
+    expect(await getPosts()).toEqual([]);
+    await as("doctor");
+    await actions.approveDraft("posts", "test-article", version, form({}));
+    expect(await actions.publishDraft("posts", "test-article", version)).toMatchObject({ ok: true });
+    const [post] = await getPosts();
+    expect(post).toMatchObject({ slug: "test-article", reviewedBy: "Test doctor" });
+    expect(post).not.toHaveProperty("draft");
+  });
+});
+
 describe("settings", () => {
   const values = async (over: Record<string, string> = {}) => {
     const s = await getSettings();
@@ -340,11 +415,19 @@ describe("settings", () => {
     await as("owner");
     expect(await actions.saveSettings(await values({ video: "on" }))).toMatchObject({ error: "registration" });
     await DoctorModel.updateOne({}, { registrationNo: "TEST" });
+    expect(await actions.saveSettings(await values({ video: "on" }))).toMatchObject({ error: "registration" }); // the degree is missing
+    await DoctorModel.updateOne({}, { qualifications: "TEST" });
     expect(await actions.saveSettings(await values({ video: "on" }))).toMatchObject({ ok: true });
     const doctor = { "name.mr": "डॉ.", "name.en": "Dr.", "title.mr": "वैद्य" };
     expect(await actions.saveDoctor(form(doctor))).toMatchObject({ ok: true });
     expect((await SettingsModel.findOne().lean())?.features.video).toBe(false);
     expect(await actions.saveSettings(await values({ whatsappUrl: "javascript:alert(1)" }))).toMatchObject({ error: "invalid" });
     expect(await actions.saveReviewsLink(form({ url: "https://example.com/reviews" }))).toMatchObject({ error: "invalid" });
+    const placeId = "ChIJtest_place-id_00000000";
+    expect(await actions.saveReviewsLink(form({ url: "", placeId }))).toMatchObject({ error: "invalid" });
+    expect(await actions.saveReviewsLink(form({ url: "https://maps.app.goo.gl/test", placeId }))).toMatchObject({ ok: true });
+    expect(await getSettings()).toMatchObject({ googlePlaceId: placeId });
+    expect(await actions.saveReviewsLink(form({ url: "" }))).toMatchObject({ ok: true });
+    expect((await getSettings()).googleReviewsUrl).toBeUndefined();
   });
 });

@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
 
 export type PickerLabels = Record<
-  "loading" | "loadError" | "retry" | "closed" | "full" | "over" | "noSlots" | "morning" | "afternoon" | "evening" | "taken" | "nearest", string
+  "loading" | "loadError" | "retry" | "closed" | "full" | "over" | "noVideo" | "noSlots" | "morning" | "afternoon" | "evening" | "taken" | "nearest", string
 >;
 
 const PARTS = [["morning", 0, 12], ["afternoon", 12, 16], ["evening", 16, 24]] as const;
