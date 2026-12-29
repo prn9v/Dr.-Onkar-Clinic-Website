@@ -2,7 +2,7 @@
 
 Written for Vercel and MongoDB Atlas. Any other host works if it runs Node.js, sets `x-real-ip` itself and can call one address a day.
 
-**What works on the first day:** all pages, enquiries, the admin panel. **What stays closed:** online booking, until real WhatsApp and SMS senders are added (step 7). Until then `/book` shows the clinic's phone and WhatsApp.
+**What works on the first day:** all pages, enquiries, the admin panel. **What stays closed:** online booking, until WhatsApp is connected (step 7). Until then `/book` shows the clinic's phone and WhatsApp.
 
 The clinic should own every account below: domain, Vercel, MongoDB Atlas, Google Cloud, WhatsApp Business.
 
@@ -70,8 +70,8 @@ Google does not allow storing reviews, so the site cannot offer hand-picked ones
 
 ## 7. Opening online booking
 
-1. Get the texts in [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md) approved by Meta, and register the SMS sender (DLT).
-2. A developer adds the two real senders in `src/lib/booking/messaging.ts`, returns them from `getChannels` and changes `hasRealChannel`. Nothing else has to change.
+1. Follow part 2 of [WHATSAPP_SETUP.md](WHATSAPP_SETUP.md): the clinic's number, business verification and approved templates.
+2. Set `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` in Vercel for **Production** and redeploy. Booking opens by itself.
 3. Test with your own mobile: OTP, confirmation, moving, cancelling, and the reminder the next morning.
 4. For video: enter the degree and registration number and choose the video days on the **Doctor** page, then switch video on in **Settings**.
 

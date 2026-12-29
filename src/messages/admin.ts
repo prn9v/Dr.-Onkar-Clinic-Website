@@ -61,7 +61,7 @@ const ui = {
   // Today
   todayBookings: ["Appointments today", "आजच्या अपॉइंटमेंट"], failed: ["Messages that were not sent", "न पाठवले गेलेले संदेश"], sendAgain: ["Send again", "पुन्हा पाठवा"], handled: ["Done, I told the patient", "झाले, रुग्णाला सांगितले"], newEnquiries: ["New enquiries", "नवीन चौकशी"],
   toApprove: ["Waiting for the doctor's approval", "डॉक्टरांच्या मंजुरीच्या प्रतीक्षेत"], toPublish: ["Approved, ready to publish", "मंजूर, प्रकाशित करण्यास तयार"], videoLinks: ["Video appointments without a link", "लिंक नसलेल्या व्हिडिओ अपॉइंटमेंट"],
-  mocked: ["Test mode: WhatsApp, SMS and OTP messages are not really sent.", "चाचणी सुरू आहे: व्हॉट्सॲप, SMS व OTP संदेश खरोखर पाठवले जात नाहीत."], bookingOff: ["Online booking is closed because no message service is connected. Patients see the phone number.", "संदेश सेवा जोडलेली नसल्याने ऑनलाइन अपॉइंटमेंट बंद आहे. रुग्णांना फोन क्रमांक दिसतो."],
+  mocked: ["Test mode: WhatsApp messages and OTPs are not really sent.", "चाचणी सुरू आहे: व्हॉट्सॲप संदेश व OTP खरोखर पाठवले जात नाहीत."], bookingOff: ["Online booking is closed because no message service is connected. Patients see the phone number.", "संदेश सेवा जोडलेली नसल्याने ऑनलाइन अपॉइंटमेंट बंद आहे. रुग्णांना फोन क्रमांक दिसतो."],
   noRegistration: ["The doctor's degree or registration number is missing. Those rows are hidden on the website.", "डॉक्टरांची पदवी किंवा नोंदणी क्रमांक भरलेला नाही. वेबसाइटवर त्या ओळी दिसत नाहीत."],
   // Bookings
   day: ["Day", "दिवस"], week: ["Week", "आठवडा"], earlier: ["Earlier", "आधीचे"], later: ["Later", "नंतरचे"], goTo: ["Go to date", "तारखेला जा"], show: ["Show", "दाखवा"], addBooking: ["Add a booking", "अपॉइंटमेंट जोडा"], how: ["How did they book?", "कशी घेतली?"],

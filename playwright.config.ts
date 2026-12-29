@@ -18,7 +18,8 @@ export default defineConfig({
   projects: [{ name: "site", testIgnore: /video/ }, { name: "video", testMatch: /video/, dependencies: ["site"] }],
   webServer: {
     command: "npx tsx scripts/demo.ts start -p 3100",
-    env: { DEMO_DB_PORT: "27117" },
+    // Empty, so that the tests never send real messages with the keys in .env.local.
+    env: { DEMO_DB_PORT: "27117", WHATSAPP_ACCESS_TOKEN: "" },
     url: "http://localhost:3100/en/book",
     timeout: 60_000,
   },

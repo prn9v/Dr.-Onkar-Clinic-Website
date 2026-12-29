@@ -96,7 +96,7 @@ describe("video consultations", () => {
   it("send the meeting link when there is one, and the patient's page until then", async () => {
     await offer();
     const sent: string[] = [];
-    const channel: Channel = { name: "sms", send: async (m) => { sent.push(m.text); } };
+    const channel: Channel = { name: "whatsapp", send: async (m) => { sent.push(m.text); } };
     for (const videoLink of [undefined, "https://meet.example.com/abc"]) {
       const held = await booking.createHold(input(at(videoLink ? "12:00" : "11:00"), video), "v", now);
       if (!held.ok) throw new Error(held.error);

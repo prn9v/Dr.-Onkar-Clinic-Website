@@ -1,18 +1,11 @@
 # Message templates
 
-**Nothing is sent yet.** The site uses a mock sender: the OTP is shown on the screen and messages are only printed in the terminal.
-This is the wording to submit for approval when the site is ready. A test checks that it matches `src/lib/booking/templates.ts`, so change both together.
+OTPs and messages are sent on **WhatsApp only**. The command `npm run whatsapp -- templates` sends these texts to Meta for approval, once per language, and shows their status. You do not have to type them in. See [WHATSAPP_SETUP.md](WHATSAPP_SETUP.md).
 
-## Getting approval
+A test checks that this page matches `src/lib/booking/templates.ts`, so change both together. After changing a text that Meta already has, edit it in WhatsApp Manager too.
 
-**WhatsApp (Meta).** Create each template in WhatsApp Manager with the name and category below, once per language.
-- Meta may want numbered variables. Use the order in which they appear in that language's text: the first is `{{1}}`, the second `{{2}}`.
-- For authentication templates Meta supplies its own fixed wording, so the OTP text below is used for SMS.
-- A name can have only one wording per language. Submit a changed text again.
-
-**SMS (DLT).** Register the clinic, a sender name and each text with an Indian operator's DLT portal. Marathi and Hindi count as Unicode, so one message uses several SMS units.
-
-Rules for both: no health concern, no offers and no promises. Ask fluent Marathi and Hindi readers to check the text before submitting.
+- **OTP:** Meta supplies its own fixed wording ("482913 is your verification code") with a copy button. The OTP text below is used only while testing without approved templates.
+- No health concern, no offers and no promises. Ask fluent Marathi and Hindi readers to check the text before submitting.
 
 ## Values
 

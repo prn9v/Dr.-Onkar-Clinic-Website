@@ -9,7 +9,7 @@ Done on 29 December 2026 by the developer (Claude), on the code and a local prod
 | Foreign scripts | A content security policy on every page. Booking and admin pages use a new nonce for each request | Yes |
 | Staff acting beyond their role | Every action and route checks the session **and** the role on the server | Yes |
 | Password guessing | Argon2 hashes, 10 tries per login and 30 per IP address in 15 minutes | Yes |
-| OTP guessing and SMS bombing | Hashed OTPs, few tries, limits by mobile and IP address | Yes |
+| OTP guessing and message flooding | Hashed OTPs, few tries, limits by mobile and IP address | Yes |
 | Guessing a booking link | The link is signed with `APP_SECRET`. A changed link shows nothing | Yes |
 | Double booking | A unique index in the database | Yes |
 | Held conditions or drafts going public | One filter for all public reads. Drafts are kept apart from live text | Yes |
@@ -38,4 +38,4 @@ Done on 29 December 2026 by the developer (Claude), on the code and a local prod
 - [ ] How long appointments and enquiries are kept. The clinic and a lawyer decide, then automatic deletion can be added.
 - [ ] A lawyer reads the privacy and terms pages.
 - [ ] Database access, backups and secrets are set up as in [DEPLOYMENT.md](DEPLOYMENT.md).
-- [ ] The real WhatsApp and SMS senders are reviewed when they are added.
+- [ ] WhatsApp is tried with a real number. The sender is tested only with made-up answers from Meta. Its token stays on the server, and logs hold only Meta's error number.

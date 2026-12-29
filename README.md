@@ -27,6 +27,7 @@ The seed adds missing records only. It never overwrites existing ones.
 | `npm test` | Tests. The first run downloads a MongoDB binary for the database tests |
 | `npm run test:e2e` | Booking, video, the admin panel and automatic accessibility checks, in Chrome. Run `npm run build` first |
 | `npm run admin:create` | Add the first owner of the admin panel |
+| `npm run whatsapp -- check` | Shows the connected WhatsApp number. `templates` creates the message templates and shows their status, `register` registers a real number |
 | `npm run launch:check` | Lists what is missing before launch. Changes nothing |
 | `npm run db:seed` | Add missing seed records to MongoDB |
 
@@ -62,7 +63,7 @@ The panel is at `/admin`, in Marathi and English. How to use it: [मराठ�
 ## Booking
 
 - Without a database, `APP_SECRET` and a way to send the OTP, `/book` shows the clinic's phone and WhatsApp instead. So a public site cannot open booking by accident while messages are mocked.
-- **Messages are mocked.** The OTP is shown on the screen and WhatsApp messages are only noted in the terminal. To go live, get the texts in [docs/MESSAGE_TEMPLATES.md](docs/MESSAGE_TEMPLATES.md) approved, then add the real senders in `src/lib/booking/messaging.ts`.
+- **OTPs and messages go out on WhatsApp only.** Without the `WHATSAPP_` settings they are mocked: the OTP is shown on the screen and messages are only noted in the terminal. How to connect it: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md).
 - A slot is held for 10 minutes while the patient enters the OTP. A unique index in MongoDB makes a double booking impossible.
 - Hours, slot length, breaks, notice and the number of days are in the `settings` record (first values in `src/data/clinic.ts`). Leave is a record in `closures`. Staff change both in the admin panel.
 - Patients can move or cancel from their private link until two hours before. Opening the link never changes anything.
@@ -91,6 +92,6 @@ Follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). What was checked for security, 
 
 - [x] Phase 1, Foundation: tokens, fonts, languages, database, seed data, header, footer, bottom bar, home page
 - [x] Phase 2, Content: treatments, concerns, doctor, clinic, contact, packages, quiz, SEO
-- [x] Phase 3, Booking: slots, holds, OTP, manage link, reminders (messages mocked)
+- [x] Phase 3, Booking: slots, holds, OTP, manage link, reminders (on WhatsApp)
 - [x] Phase 4, Admin: login, roles, bookings, leave, content with approval, claim checker, settings, users, log
 - [x] Phase 5, Launch: video consultation, reviews, blog, accessibility, performance, security review, deployment guide

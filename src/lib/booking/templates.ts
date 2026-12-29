@@ -2,7 +2,20 @@ import type { Locale } from "@/i18n/routing";
 
 export type MessageKind = "otp" | "confirmation" | "reschedule" | "cancellation" | "reminder" | "videoConfirmation" | "videoLink" | "videoReminder";
 
+/** The names in WhatsApp Manager. */
+export const TEMPLATE_NAMES: Record<MessageKind, string> = {
+  otp: "clinic_booking_otp",
+  confirmation: "clinic_booking_confirmed",
+  reschedule: "clinic_booking_moved",
+  cancellation: "clinic_booking_cancelled",
+  reminder: "clinic_booking_reminder",
+  videoConfirmation: "clinic_video_confirmed",
+  videoLink: "clinic_video_link",
+  videoReminder: "clinic_video_reminder",
+};
+
 /**
+ * WhatsApp uses its own fixed wording for the OTP. The text here is only for a test without approved templates.
  * The same wording is in docs/MESSAGE_TEMPLATES.md for approval, and a test keeps the two equal.
  * Never add the health concern to a message.
  */
@@ -48,6 +61,9 @@ export const templates: Record<MessageKind, Record<Locale, string>> = {
     en: "Namaskar {{name}}, your video consultation with Shri Vishwamitra Clinic is on {{date}} at {{time}}. Join at that time with this link: {{meeting}} To change or cancel: {{link}} Thank you.",
   },
 };
+
+/** The values in a text, in the order in which they appear. */
+export const valueNames = (kind: MessageKind, locale: Locale) => [...templates[kind][locale].matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1] ?? "");
 
 export const renderTemplate = (kind: MessageKind, locale: Locale, values: Record<string, string>) =>
   templates[kind][locale].replace(/\{\{(\w+)\}\}/g, (_, key: string) => {

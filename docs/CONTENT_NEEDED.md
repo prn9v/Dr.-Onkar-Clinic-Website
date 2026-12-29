@@ -45,7 +45,7 @@ Then set `consentOnFile` and `contentReviewed` to `true`, and host the files som
 ## Messages: needed before booking can open to the public
 
 - [ ] A WhatsApp Business account, and Meta's approval of the templates in [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md)
-- [ ] An SMS provider and DLT registration, as the second way to send the OTP
+- [ ] A mobile number for the site's messages that is **not** in use on WhatsApp, and the papers for Meta's business verification. See [WHATSAPP_SETUP.md](WHATSAPP_SETUP.md)
 
 ## Treatments and conditions
 

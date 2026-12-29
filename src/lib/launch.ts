@@ -22,12 +22,16 @@ export function launchProblems(env: Record<string, string | undefined>, facts: L
   for (const key of ["APP_SECRET", "CRON_SECRET"]) if ((env[key] ?? "").length < 32) must.push(`${key} must be random text of at least 32 characters.`);
   if (env.APP_SECRET && env.APP_SECRET === env.CRON_SECRET) must.push("APP_SECRET and CRON_SECRET must be different.");
   if (env.BOOKING_DEMO) must.push("BOOKING_DEMO must not be set. It shows the OTP to everyone.");
+  if (env.WHATSAPP_TEST_TEXT) must.push("WHATSAPP_TEST_TEXT must not be set. Patients would get no messages.");
+  const hasWhatsApp = Boolean(env.WHATSAPP_ACCESS_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID);
   const { settings, doctor } = facts;
   if (!settings || !doctor) must.push("The database has no first records. Run: npm run db:seed");
   if (!facts.owners) must.push("There is no owner login. Run: npm run admin:create");
   if (settings?.features.video && !(doctor && hasCredentials(doctor))) must.push("Video is switched on without the doctor's degree and registration number.");
 
-  should.push("Messages are still mocked, so online booking stays closed and the site offers phone and WhatsApp. See docs/DEPLOYMENT.md.");
+  should.push(hasWhatsApp
+    ? "Check that Meta has approved every template: npm run whatsapp -- templates"
+    : "WhatsApp is not connected, so online booking stays closed and the site offers phone and WhatsApp chat. See docs/WHATSAPP_SETUP.md.");
   if (!facts.doctors) should.push("No login belongs to a doctor, so nobody can approve medical text.");
   if (doctor && !hasCredentials(doctor)) should.push("The doctor's degree or registration number is missing.");
   if (!settings?.googleReviewsUrl) should.push("No Google reviews link, so the reviews section is hidden.");
