@@ -1,6 +1,8 @@
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { approveBooking, pendingBookings, rejectBooking } from "@/lib/admin/appointments";
+import type { Actor } from "@/lib/admin/roles";
 import type { Channel } from "@/lib/booking/messaging";
 import { deleteAbandonedHolds, sendReminders } from "@/lib/booking/reminders";
 import * as booking from "@/lib/booking/service";
@@ -29,11 +31,20 @@ async function hold(startAt: string, when = now) {
   if (!result.ok) throw new Error(result.error);
   return { token: result.hold, code: result.testCode! };
 }
-async function book(startAt: string) {
+const staff: Actor = { id: "1", name: "Test staff", role: "reception", isDoctor: false, mustChangePassword: false };
+const approve = (token: string, startAt: string) => approveBooking(staff, readToken("manage", token)!.id, startAt, now);
+
+/** The patient's part only: the clinic has not answered yet. */
+async function request(startAt: string) {
   const held = await hold(startAt);
   const result = await booking.confirmHold(held.token, held.code, now);
   if (!result.ok) throw new Error(result.error);
   return result.token;
+}
+async function book(startAt: string) {
+  const token = await request(startAt);
+  await approve(token, startAt);
+  return token;
 }
 const freeTimes = async (date: string, when = now) => (await booking.getAvailability(when)).find((d) => d.date === date)!.slots.map((s) => s.time);
 
@@ -100,7 +111,9 @@ describe("video consultations", () => {
     for (const videoLink of [undefined, "https://meet.example.com/abc"]) {
       const held = await booking.createHold(input(at(videoLink ? "12:00" : "11:00"), video), "v", now);
       if (!held.ok) throw new Error(held.error);
-      await booking.confirmHold(held.hold, held.testCode, now);
+      const done = await booking.confirmHold(held.hold, held.testCode, now);
+      if (!done.ok) throw new Error(done.error);
+      await approve(done.token, at(videoLink ? "12:00" : "11:00"));
       if (videoLink) await AppointmentModel.updateOne({ startAt: new Date(at("12:00")) }, { videoLink });
     }
     await sendReminders(now, [channel]);
@@ -171,6 +184,56 @@ describe("booking", () => {
   });
 });
 
+describe("the clinic's answer", () => {
+  const kinds = async () => (await MessageModel.find().sort({ _id: 1 }).lean()).map((m) => m.kind);
+
+  it("keeps the slot while the patient waits, and books it only when staff approve", async () => {
+    const token = await request(at("11:00"));
+    expect(await booking.getBooking(token, now)).toMatchObject({ status: "pending", canChange: true });
+    expect(await freeTimes("2027-01-16")).not.toContain("11:00");
+    expect(await pendingBookings(staff)).toHaveLength(1);
+    expect(await sendReminders(now, [])).toEqual({ sent: 0, failed: 0 });
+    await approve(token, at("11:00"));
+    expect(await booking.getBooking(token, now)).toMatchObject({ status: "confirmed" });
+    expect(await kinds()).toEqual(["request", "confirmation"]);
+    await expect(approve(token, at("11:00"))).rejects.toMatchObject({ code: "changed" });
+  });
+
+  it("frees the slot when staff reject, and tells the patient", async () => {
+    const token = await request(at("11:00"));
+    const { id } = readToken("manage", token)!;
+    await rejectBooking(staff, id, at("11:00"));
+    expect(await booking.getBooking(token, now)).toMatchObject({ status: "rejected", canChange: false });
+    expect(await freeTimes("2027-01-16")).toContain("11:00");
+    expect(await kinds()).toEqual(["request", "rejection"]);
+    await expect(approve(token, at("11:00"))).rejects.toMatchObject({ code: "changed" });
+    await book(at("11:00"));
+  });
+
+  it("does not approve a time that the patient has just changed, or that has passed", async () => {
+    const token = await request(at("11:00"));
+    await booking.rescheduleBooking(token, at("12:00"), now);
+    await expect(approve(token, at("11:00"))).rejects.toMatchObject({ code: "changed" });
+    const after = new Date(Date.parse(at("12:00")) + MINUTE);
+    await expect(approveBooking(staff, readToken("manage", token)!.id, at("12:00"), after)).rejects.toMatchObject({ code: "passed" });
+    expect(await booking.getBooking(token, after)).toMatchObject({ status: "rejected" });
+  });
+
+  it("lets only one answer win when two people decide at the same moment", async () => {
+    const token = await request(at("11:00"));
+    const { id } = readToken("manage", token)!;
+    const answers = await Promise.allSettled([approveBooking(staff, id, at("11:00"), now), rejectBooking(staff, id, at("11:00"))]);
+    expect(answers.filter((a) => a.status === "fulfilled")).toHaveLength(1);
+    expect(await kinds()).toHaveLength(2);
+  });
+
+  it("lets the patient cancel while waiting", async () => {
+    const token = await request(at("11:00"));
+    expect(await booking.cancelBooking(token, now)).toEqual({ ok: true });
+    expect(await freeTimes("2027-01-16")).toContain("11:00");
+  });
+});
+
 describe("OTP", () => {
   it("is stored only as a hash and stops after five wrong attempts", async () => {
     const { token, code } = await hold(at("11:00"));
@@ -225,13 +288,15 @@ describe("manage link", () => {
     expect(await booking.rescheduleBooking(token, at("13:00"), now)).toEqual({ ok: true });
     expect(await freeTimes("2027-01-16")).toEqual(expect.arrayContaining(["11:00"]));
     expect(await freeTimes("2027-01-16")).not.toContain("13:00");
+    // The clinic accepted the old time, not this one.
+    expect(await booking.getBooking(token, now)).toMatchObject({ status: "pending" });
   });
 
   it("keeps both bookings when two people move to one slot at the same moment", async () => {
     const tokens = [await book(at("11:00")), await book(at("11:30"))];
     const results = await Promise.all(tokens.map((t) => booking.rescheduleBooking(t, at("17:00"), now)));
     expect(results.filter((r) => r.ok)).toHaveLength(1);
-    expect(await AppointmentModel.countDocuments({ status: "confirmed", occupiesSlot: true })).toBe(2);
+    expect(await AppointmentModel.countDocuments({ status: { $in: ["pending", "confirmed"] }, occupiesSlot: true })).toBe(2);
   });
 
   it("allows no online change in the last two hours", async () => {
@@ -274,6 +339,7 @@ describe("reminders", () => {
     const { sent, channels } = recorder();
     await sendReminders(now, channels);
     await booking.rescheduleBooking(moved, at("11:00", "2027-01-18"), now);
+    await approve(moved, at("11:00", "2027-01-18"));
     await sendReminders(fromIndia("2027-01-17", "10:00"), channels);
     expect(sent).toHaveLength(2);
   });

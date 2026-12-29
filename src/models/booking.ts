@@ -20,7 +20,8 @@ export const PatientModel = model<Patient>("Patient", {
   consents: [{ _id: false, purpose: String, granted: Boolean, noticeVersion: String, at: Date }],
 });
 
-export const STATUSES = ["held", "confirmed", "completed", "cancelled", "no_show", "expired"] as const;
+/** A website booking is "pending" until staff accept it. It keeps its slot while it waits. */
+export const STATUSES = ["held", "pending", "confirmed", "rejected", "completed", "cancelled", "no_show", "expired"] as const;
 
 export interface Appointment {
   _id: Types.ObjectId;
@@ -104,10 +105,12 @@ export const OtpChallengeModel = model<OtpChallenge>("OtpChallenge", {
   expiresAt: { type: Date, required: true, expires: 0 },
 });
 
+const MESSAGE_KINDS = ["request", "confirmation", "rejection", "reschedule", "cancellation", "reminder", "videoLink"] as const;
+
 /** What was sent and whether it worked. The text and the mobile number are not kept here. */
 export interface MessageRecord {
   appointmentId: Types.ObjectId;
-  kind: "confirmation" | "reschedule" | "cancellation" | "reminder" | "videoLink";
+  kind: (typeof MESSAGE_KINDS)[number];
   state: "sent" | "failed";
   channel?: string;
   attempt: number;
@@ -117,7 +120,7 @@ export interface MessageRecord {
 
 export const MessageModel = model<MessageRecord>("Message", {
   appointmentId: { type: Schema.Types.ObjectId, required: true, index: true },
-  kind: { type: String, enum: ["confirmation", "reschedule", "cancellation", "reminder", "videoLink"], required: true },
+  kind: { type: String, enum: MESSAGE_KINDS, required: true },
   state: { type: String, enum: ["sent", "failed"], required: true, index: true },
   channel: String,
   attempt: { type: Number, default: 1 },

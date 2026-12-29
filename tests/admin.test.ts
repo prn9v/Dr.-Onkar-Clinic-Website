@@ -2,6 +2,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as actions from "@/app/admin/actions";
+import { GET as patientFile } from "@/app/api/media/patients/[file]/route";
 import { signInUser } from "@/lib/admin/auth";
 import { currentForm, findContent } from "@/lib/admin/content";
 import { toFields, toForm } from "@/lib/admin/content-fields";
@@ -10,8 +11,9 @@ import type { Role } from "@/lib/admin/roles";
 import { getAvailability, getBooking } from "@/lib/booking/service";
 import { manageToken } from "@/lib/booking/notify";
 import { missingVideoLinks } from "@/lib/admin/appointments";
-import { getConcerns, getPosts, getSettings, getTreatments } from "@/lib/content";
+import { getConcerns, getPatientVideos, getPosts, getSettings, getTreatments } from "@/lib/content";
 import { connectDb } from "@/lib/db";
+import { storePatientVideo } from "@/lib/patient-files";
 import { seedDatabase } from "@/lib/seed";
 import { addDays, indiaDate, weekday } from "@/lib/time";
 import { AuditLogModel, UserModel, type User } from "@/models/admin";
@@ -210,6 +212,42 @@ describe("publishing", () => {
   });
 });
 
+describe("patient videos", () => {
+  const range = async (headers = {}, file = "patient-1.mp4") => {
+    const response = await patientFile(new Request("http://localhost/x", { headers }), { params: Promise.resolve({ file }) });
+    return { status: response.status, headers: response.headers, body: Buffer.from(await response.arrayBuffer()) };
+  };
+
+  it("stay private until the owner or doctor records both checks, and disappear when one is taken back", async () => {
+    const video = Buffer.from(Array.from({ length: 2_500_000 }, (_, i) => i % 251));
+    await storePatientVideo("patient-1", video, Buffer.from("picture"));
+    session.current = null;
+    expect((await range()).status).toBe(404);
+    await as("reception");
+    expect((await range()).status).toBe(404);
+    expect(await actions.saveVideoChecks("patient-1", form({ consentOnFile: "on", contentReviewed: "on" }))).toMatchObject(refused);
+    await as("owner");
+    expect((await range()).body.equals(video)).toBe(true);
+    expect(await actions.saveVideoChecks("patient-1", form({ consentOnFile: "on" }))).toMatchObject({ ok: true });
+    expect(await getPatientVideos()).toEqual([]);
+    expect(await actions.saveVideoChecks("patient-1", form({ consentOnFile: "on", contentReviewed: "on" }))).toMatchObject({ ok: true });
+    expect((await getPatientVideos()).map((v) => v.src)).toEqual(["/api/media/patients/patient-1.mp4"]);
+
+    session.current = null;
+    const middle = await range({ range: "bytes=1048570-1048585" });
+    expect([middle.status, middle.headers.get("content-range")]).toEqual([206, "bytes 1048570-1048585/2500000"]);
+    expect(middle.body.equals(video.subarray(1048570, 1048586))).toBe(true);
+    expect((await range({ range: "bytes=-10" })).body.equals(video.subarray(-10))).toBe(true);
+    expect((await range({ range: "bytes=9999999-" })).status).toBe(416);
+    expect((await range({}, "patient-1.jpg")).body.toString()).toBe("picture");
+
+    await as("owner");
+    await actions.saveVideoChecks("patient-1", form({}));
+    session.current = null;
+    expect((await range()).status).toBe(404);
+  });
+});
+
 /** The next open day after tomorrow. */
 const openDay = () => { let d = addDays(indiaDate(new Date()), 2); while (weekday(d) === 0) d = addDays(d, 1); return d; };
 const at = (time: string, date = openDay()) => new Date(`${date}T${time}:00+05:30`).toISOString();
@@ -260,6 +298,12 @@ describe("bookings by staff", () => {
     expect(await actions.markBooking(id, "no_show")).toMatchObject({ ok: true });
     expect(await actions.markBooking(id, "confirmed")).toMatchObject({ ok: true });
     expect((await stored(id))?.status).toBe("confirmed");
+  });
+
+  it("answers nothing without a login", async () => {
+    session.current = null;
+    expect(await actions.approveBooking("a".repeat(24), at("11:00"))).toMatchObject({ error: "signedOut" });
+    expect(await actions.rejectBooking("a".repeat(24), at("11:00"))).toMatchObject({ error: "signedOut" });
   });
 
   it("writes who did it in the log, without the patient's details", async () => {

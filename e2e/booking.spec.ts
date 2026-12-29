@@ -63,7 +63,8 @@ async function enterCode(page: Page) {
     await noOverflow(page);
     await enterCode(page);
 
-    await expect(page.locator("h1")).toHaveText(t.manage.confirmed);
+    await expect(page.locator("h1")).toHaveText(t.manage.pending);
+    await expect(page.getByText(t.manage.pendingText)).toBeVisible();
     expect(await page.title()).not.toMatch(/Test|SV-/);
     await noOverflow(page);
     const when = page.locator("main dd").first();
@@ -100,7 +101,7 @@ test("the second person is offered other times and keeps what they typed", async
   await expect(other.locator("#patient-name")).toHaveValue("Test Person");
   await other.locator("main form button[type=submit]").click();
   await enterCode(other);
-  await expect(other.locator("h1")).toHaveText("Your appointment is booked");
+  await expect(other.locator("h1")).toHaveText("Your request is with the clinic");
 });
 
 test("the phone's back button goes one step back", async ({ page }) => {

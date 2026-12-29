@@ -98,6 +98,31 @@ async function change(bookingId: unknown, filter: QueryFilter<Appointment>, upda
   return changed;
 }
 
+/** Website bookings that wait for the clinic. One whose time has passed stays here until somebody rejects it. */
+export async function pendingBookings(actor: Actor) {
+  assertCan(actor, "bookings");
+  return withPatients(await AppointmentModel.find({ status: "pending" }).sort({ startAt: 1 }).lean<Appointment[]>());
+}
+
+/** The time is part of the request, because the patient may have moved the booking since staff opened the page. */
+const requestAt = (startAt: unknown): QueryFilter<Appointment> => ({ status: "pending", startAt: new Date(z.iso.datetime().parse(startAt)) });
+
+export async function approveBooking(actor: Actor, bookingId: unknown, startAt: unknown, now = new Date()) {
+  assertCan(actor, "bookings");
+  const request = requestAt(startAt);
+  if (request.startAt as Date <= now) throw new AdminError("passed");
+  const approved = await change(bookingId, request, { status: "confirmed" });
+  await audit(actor, "approveBooking", approved.reference);
+  await notify("confirmation", approved);
+}
+
+export async function rejectBooking(actor: Actor, bookingId: unknown, startAt: unknown) {
+  assertCan(actor, "bookings");
+  const rejected = await change(bookingId, requestAt(startAt), { status: "rejected", occupiesSlot: false });
+  await audit(actor, "rejectBooking", rejected.reference);
+  await notify("rejection", rejected);
+}
+
 export async function cancelByStaff(actor: Actor, bookingId: unknown) {
   assertCan(actor, "bookings");
   const cancelled = await change(bookingId, { status: "confirmed" }, { status: "cancelled", occupiesSlot: false });
@@ -159,7 +184,9 @@ export async function failedMessages(actor: Actor): Promise<FailedMessage[]> {
   const rows = await withPatients(await AppointmentModel.find({ _id: { $in: last.map((m) => m._id.appointmentId) } }).lean<Appointment[]>());
   return last.flatMap((m) => {
     const booking = rows.find((row) => row._id.equals(m._id.appointmentId));
-    return booking ? [{ id: m.id.toString(), kind: m._id.kind, booking }] : [];
+    // "We received your request" is wrong once the clinic has answered.
+    const outdated = m._id.kind === "request" && booking?.status !== "pending";
+    return booking && !outdated ? [{ id: m.id.toString(), kind: m._id.kind, booking }] : [];
   });
 }
 

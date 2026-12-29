@@ -13,6 +13,7 @@ import type { Actor } from "@/lib/admin/roles";
 import * as schedule from "@/lib/admin/schedule";
 import * as settings from "@/lib/admin/settings";
 import * as users from "@/lib/admin/users";
+import { saveVideoChecks as saveChecks } from "@/lib/admin/videos";
 import type { AdminErrorCode } from "@/messages/admin";
 
 export type AdminResult = { ok: true; value?: string } | { ok: false; error: AdminErrorCode; items?: string[] };
@@ -44,6 +45,8 @@ function typeOf(value: unknown): ContentType {
 const site = { publicSite: true };
 
 export const addBooking = async (data: FormData) => run((actor) => appointments.addBooking(actor, data));
+export const approveBooking = async (id: string, startAt: string) => run((actor) => appointments.approveBooking(actor, id, startAt));
+export const rejectBooking = async (id: string, startAt: string) => run((actor) => appointments.rejectBooking(actor, id, startAt));
 export const cancelBooking = async (id: string) => run((actor) => appointments.cancelByStaff(actor, id));
 export const moveBooking = async (id: string, data: FormData) => run((actor) => appointments.moveByStaff(actor, id, data.get("startAt")));
 export const saveVideoLink = async (id: string, data: FormData) => run((actor) => appointments.saveVideoLink(actor, id, data.get("videoLink")));
@@ -65,6 +68,7 @@ export const unpublish = async (type: string, slug: string) => run((actor) => co
 
 export const saveDoctor = async (data: FormData) => run((actor) => settings.saveDoctor(actor, data), site);
 export const saveReviewsLink = async (data: FormData) => run((actor) => settings.saveReviewsLink(actor, data), site);
+export const saveVideoChecks = async (slug: string, data: FormData) => run((actor) => saveChecks(actor, slug, data), site);
 export const saveSettings = async (data: FormData) => run((actor) => settings.saveSettings(actor, data), site);
 
 export const addUser = async (data: FormData) => run((actor) => users.addUser(actor, data));

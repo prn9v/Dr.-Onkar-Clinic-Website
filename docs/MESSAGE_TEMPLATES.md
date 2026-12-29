@@ -35,9 +35,41 @@ Name: `clinic_booking_otp`. Category: Authentication. Sent: When a patient asks 
 
 > {{code}} is your OTP for an appointment at Shri Vishwamitra Clinic. It is valid for 5 minutes. Do not share it with anyone.
 
+## Request
+
+Name: `clinic_booking_request`. Category: Utility. Sent: When the OTP is correct, and when the patient asks for a new time.
+
+**Marathi**
+
+> नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकला आपली अपॉइंटमेंटची विनंती मिळाली आहे. दिनांक: {{date}}, वेळ: {{time}}. संदर्भ क्रमांक: {{reference}}. अपॉइंटमेंट अजून निश्चित झालेली नाही. क्लिनिकचे उत्तर व्हॉट्सॲपवर मिळेल. विनंती पाहण्यासाठी किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.
+
+**Hindi**
+
+> नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक को आपके अपॉइंटमेंट का अनुरोध मिल गया है। दिनांक: {{date}}, समय: {{time}}. संदर्भ संख्या: {{reference}}. अपॉइंटमेंट अभी तय नहीं हुआ है। क्लिनिक का जवाब व्हाट्सऐप पर मिलेगा। अनुरोध देखने या रद्द करने के लिए: {{link}} धन्यवाद।
+
+**English**
+
+> Namaskar {{name}}, Shri Vishwamitra Clinic has received your appointment request. Date: {{date}}, time: {{time}}. Reference: {{reference}}. The appointment is not booked yet. The clinic will reply on WhatsApp. To see or cancel the request: {{link}} Thank you.
+
+## Rejection
+
+Name: `clinic_booking_declined`. Category: Utility. Sent: When staff reject the request.
+
+**Marathi**
+
+> नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकला {{date}} रोजी {{time}} ची अपॉइंटमेंट देता आली नाही. संदर्भ क्रमांक: {{reference}}. कृपया दुसऱ्या वेळेसाठी संकेतस्थळावर विनंती करा किंवा क्लिनिकला कॉल करा.
+
+**Hindi**
+
+> नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक {{date}} को {{time}} का अपॉइंटमेंट नहीं दे सका। संदर्भ संख्या: {{reference}}. कृपया दूसरे समय के लिए वेबसाइट पर अनुरोध करें या क्लिनिक को कॉल करें।
+
+**English**
+
+> Namaskar {{name}}, Shri Vishwamitra Clinic could not accept your appointment request for {{date}} at {{time}}. Reference: {{reference}}. Please ask for another time on the website, or call the clinic.
+
 ## Confirmation
 
-Name: `clinic_booking_confirmed`. Category: Utility. Sent: When the OTP is correct.
+Name: `clinic_booking_confirmed`. Category: Utility. Sent: When staff approve the request, or add a booking themselves.
 
 **Marathi**
 
@@ -53,7 +85,7 @@ Name: `clinic_booking_confirmed`. Category: Utility. Sent: When the OTP is corre
 
 ## Reschedule
 
-Name: `clinic_booking_moved`. Category: Utility. Sent: When the patient moves the appointment.
+Name: `clinic_booking_moved`. Category: Utility. Sent: When staff move the appointment.
 
 **Marathi**
 
@@ -69,7 +101,7 @@ Name: `clinic_booking_moved`. Category: Utility. Sent: When the patient moves th
 
 ## Cancellation
 
-Name: `clinic_booking_cancelled`. Category: Utility. Sent: When the patient cancels.
+Name: `clinic_booking_cancelled`. Category: Utility. Sent: When the patient or staff cancel.
 
 **Marathi**
 
@@ -101,7 +133,7 @@ Name: `clinic_booking_reminder`. Category: Utility. Sent: 10:00 am on the day be
 
 ## Video confirmation
 
-Name: `clinic_video_confirmed`. Category: Utility. Sent: When a video consultation is booked. Replaces "Confirmation".
+Name: `clinic_video_confirmed`. Category: Utility. Sent: When staff approve a video consultation, or add one themselves. Replaces "Confirmation".
 
 **Marathi**
 

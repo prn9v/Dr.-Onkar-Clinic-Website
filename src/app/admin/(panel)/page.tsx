@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { resendMessage, settleMessage } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/action-button";
-import { BookingList, ContactLinks, Note, Section } from "@/components/admin/parts";
-import { failedMessages, listBookings, missingVideoLinks } from "@/lib/admin/appointments";
+import { AutoRefresh } from "@/components/admin/auto-refresh";
+import { BookingList, concernLabel, ContactLinks, Decision, isOff, Note, Section } from "@/components/admin/parts";
+import { failedMessages, listBookings, missingVideoLinks, pendingBookings } from "@/lib/admin/appointments";
 import { listContent } from "@/lib/admin/content";
 import { CONTENT_TYPES } from "@/lib/admin/content-fields";
 import { listEnquiries } from "@/lib/admin/enquiries";
 import { adminPage } from "@/lib/admin/page";
 import { can } from "@/lib/admin/roles";
+import { slotLabel } from "@/lib/booking/label";
 import { isBookingReady, isTestMode } from "@/lib/booking/messaging";
 import { getDoctor } from "@/lib/content";
 import { formatDate, indiaDate } from "@/lib/time";
@@ -15,8 +17,8 @@ import { formatDate, indiaDate } from "@/lib/time";
 export default async function TodayPage() {
   const { actor, lang, t } = await adminPage("bookings");
   const today = indiaDate(new Date());
-  const [bookings, noLink, failed, enquiries, doctor, ...lists] = await Promise.all([
-    listBookings(actor, today), missingVideoLinks(actor), failedMessages(actor), listEnquiries(actor, "new"), getDoctor(), ...CONTENT_TYPES.map(listContent),
+  const [requests, bookings, noLink, failed, enquiries, doctor, ...lists] = await Promise.all([
+    pendingBookings(actor), listBookings(actor, today), missingVideoLinks(actor), failedMessages(actor), listEnquiries(actor, "new"), getDoctor(), ...CONTENT_TYPES.map(listContent),
   ]);
   const drafts = lists.flatMap((list, i) => list.filter((item) => item.draft && item.legalStatus !== "hold").map((item) => ({ item, href: `/admin/content/${CONTENT_TYPES[i]}/${item.slug}` })));
   const toApprove = drafts.filter(({ item }) => !item.draft?.approvedAt);
@@ -30,6 +32,22 @@ export default async function TodayPage() {
         {!isBookingReady() ? <Note urgent>{t.bookingOff}</Note> : isTestMode() && <Note>{t.mocked}</Note>}
         {can(actor, "publish") && !(doctor.registrationNo && doctor.qualifications) && <Note><Link href="/admin/doctor" className="underline underline-offset-4">{t.noRegistration}</Link></Note>}
       </div>
+      <AutoRefresh />
+      {requests.length > 0 && (
+        <Section title={t.requests} count={requests.length}>
+          <ul className="space-y-4">
+            {requests.map((b) => (
+              <li key={b._id.toString()} className="rounded-card border-2 border-haldi p-4">
+                <p className="font-bold">{slotLabel(b.startAt.toISOString(), lang)}</p>
+                <p><Link href={`/admin/bookings/${b._id.toString()}`} className="inline-flex min-h-12 items-center text-tulsi underline underline-offset-4">{b.patient?.name} ({b.patient?.age})</Link></p>
+                <p className="text-base text-muted">{b.mode === "video" && `${t.modeVideo}, `}{concernLabel(b, lang, t)}, {b.reference}</p>
+                {b.patient && <ContactLinks mobile={b.patient.mobileE164} t={t} />}
+                <div className="mt-2"><Decision booking={b} t={t} /></div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
       {failed.length > 0 && (
         <Section title={t.failed} count={failed.length}>
           <ul className="space-y-4">
@@ -44,7 +62,7 @@ export default async function TodayPage() {
         </Section>
       )}
       {noLink.length > 0 && <Section title={t.videoLinks} count={noLink.length}><BookingList bookings={noLink} lang={lang} t={t} /></Section>}
-      <Section title={t.todayBookings} count={bookings.filter((b) => b.status !== "cancelled").length}>
+      <Section title={t.todayBookings} count={bookings.filter((b) => !isOff(b)).length}>
         <BookingList bookings={bookings} lang={lang} t={t} />
         <p className="mt-4"><Link href="/admin/bookings/new" className="inline-flex min-h-12 items-center font-medium text-tulsi underline underline-offset-4">{t.addBooking}</Link></p>
       </Section>

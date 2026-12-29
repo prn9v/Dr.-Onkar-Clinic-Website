@@ -69,7 +69,7 @@ Use a business portfolio that belongs to the clinic, not to you.
    npm run whatsapp -- templates .env.launch
    ```
 
-   The first asks you to choose a PIN for the number. The second sends all 24 texts (8 messages in 3 languages) to Meta.
+   The first asks you to choose a PIN for the number. The second sends all 30 texts (10 messages in 3 languages) to Meta.
 7. Approval can take up to 24 hours. Run the second command again to see the status. Every line should say `APPROVED`.
 8. Set the token and Phone number ID in Vercel and redeploy. Booking opens by itself. Test it with your own number.
 

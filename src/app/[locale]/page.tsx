@@ -30,9 +30,9 @@ export default async function HomePage({ params }: PageProps<"/[locale]">) {
       <CareSteps />
       <Panchakarma />
       <Prakriti />
+      <PatientVideos />
       <InsideClinic />
       <Reviews />
-      <PatientVideos />
       <Visit />
       <FindUs />
     </>

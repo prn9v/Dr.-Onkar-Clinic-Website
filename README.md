@@ -85,7 +85,7 @@ Follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). What was checked for security, 
 - `HOLD` conditions from the flyer are stored as drafts. Do not publish one without written approval from the doctor and a lawyer.
 - A treatment also needs "who should avoid it", `reviewedBy` and `reviewedAt`. A package needs "who should avoid it" and must not be a sample.
 - `npm run dev` shows unconfirmed treatments and packages with a "Draft" label. `HOLD` items never show, even there.
-- Patient videos are hidden in production until consent and a content check are recorded. They are not in Git, because this repository is public.
+- Patient videos are hidden in production until consent and a content check are recorded in `/admin`, **Reviews**. They are not in Git, because this repository is public.
 - Facts the clinic still has to supply are in [docs/CONTENT_NEEDED.md](docs/CONTENT_NEEDED.md).
 
 ## Progress

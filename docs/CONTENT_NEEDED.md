@@ -11,7 +11,7 @@ Two videos were supplied. They are wired into the home page but hidden in produc
 - [ ] The doctor and a lawyer agree that patient testimonials may be used.
 - [ ] Original video files. The current ones are screen recordings with Instagram's text and timer on top.
 
-Then set `consentOnFile` and `contentReviewed` to `true`, and host the files somewhere that production can serve them, such as Cloudinary.
+Then run `npm run videos:upload -- .env.launch` (it copies the files to the clinic's private database) and tick both boxes in `/admin`, **Reviews**.
 
 ## Doctor
 

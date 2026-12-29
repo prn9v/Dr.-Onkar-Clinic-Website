@@ -29,6 +29,7 @@ const errors = {
   samePassword: ["Choose a password that is different from the current one.", "सध्याच्या पासवर्डपेक्षा वेगळा पासवर्ड निवडा."],
   tooBig: ["The photo is larger than 4 MB.", "फोटो 4 MB पेक्षा मोठा आहे."],
   photo: ["Use a JPG, PNG or WebP photo of at least 400 by 400 pixels.", "किमान 400 x 400 पिक्सेलचा JPG, PNG किंवा WebP फोटो वापरा."],
+  passed: ["This time has already passed. Reject the request and call the patient.", "ही वेळ होऊन गेली आहे. विनंती नाकारा व रुग्णाला कॉल करा."],
   notSent: ["The message could not be sent again.", "संदेश पुन्हा पाठवता आला नाही."],
   unavailable: ["This did not work. Please try again.", "हे होऊ शकले नाही. कृपया पुन्हा प्रयत्न करा."],
 } satisfies Record<string, Pair>;
@@ -36,11 +37,13 @@ export type AdminErrorCode = keyof typeof errors;
 
 const actions = {
   login: ["Signed in", "साइन इन केले"], book: ["Added a booking", "अपॉइंटमेंट जोडली"], cancel: ["Cancelled a booking", "अपॉइंटमेंट रद्द केली"], move: ["Moved a booking", "अपॉइंटमेंट बदलली"],
+  approveBooking: ["Approved a booking", "अपॉइंटमेंट मंजूर केली"], rejectBooking: ["Rejected a booking", "अपॉइंटमेंट नाकारली"],
   mark: ["Marked a booking", "अपॉइंटमेंटची स्थिती नोंदवली"], resend: ["Sent a message again", "संदेश पुन्हा पाठवला"], enquiry: ["Updated an enquiry", "चौकशी अद्ययावत केली"],
   leave: ["Added leave", "सुट्टी जोडली"], removeLeave: ["Removed leave", "सुट्टी काढली"], hours: ["Changed hours or slots", "वेळा किंवा स्लॉट बदलले"],
   videoLink: ["Changed a video link", "व्हिडिओ लिंक बदलली"],
   draft: ["Saved a draft", "मसुदा जतन केला"], create: ["Created a page", "नवीन पान तयार केले"], approve: ["Approved text", "मजकुराला मंजुरी दिली"], clearHold: ["Recorded approval of a held condition", "रोखलेल्या आजाराच्या मंजुरीची नोंद केली"],
   publish: ["Published", "प्रकाशित केले"], unpublish: ["Took off the site", "साइटवरून काढले"], settings: ["Changed settings", "सेटिंग्ज बदलल्या"], reviews: ["Changed the Google link", "Google लिंक बदलली"],
+  patientVideo: ["Changed a patient video's checks", "रुग्णाच्या व्हिडिओची तपासणी बदलली"],
   doctor: ["Changed the doctor's profile", "डॉक्टरांची माहिती बदलली"], photo: ["Changed the photo", "फोटो बदलला"], addUser: ["Added a user", "वापरकर्ता जोडला"], updateUser: ["Changed a user", "वापरकर्ता बदलला"],
   resetPassword: ["Reset a password", "पासवर्ड रीसेट केला"], ownPassword: ["Changed own password", "स्वतःचा पासवर्ड बदलला"],
 } satisfies Record<string, Pair>;
@@ -63,9 +66,11 @@ const ui = {
   toApprove: ["Waiting for the doctor's approval", "डॉक्टरांच्या मंजुरीच्या प्रतीक्षेत"], toPublish: ["Approved, ready to publish", "मंजूर, प्रकाशित करण्यास तयार"], videoLinks: ["Video appointments without a link", "लिंक नसलेल्या व्हिडिओ अपॉइंटमेंट"],
   mocked: ["Test mode: WhatsApp messages and OTPs are not really sent.", "चाचणी सुरू आहे: व्हॉट्सॲप संदेश व OTP खरोखर पाठवले जात नाहीत."], bookingOff: ["Online booking is closed because no message service is connected. Patients see the phone number.", "संदेश सेवा जोडलेली नसल्याने ऑनलाइन अपॉइंटमेंट बंद आहे. रुग्णांना फोन क्रमांक दिसतो."],
   noRegistration: ["The doctor's degree or registration number is missing. Those rows are hidden on the website.", "डॉक्टरांची पदवी किंवा नोंदणी क्रमांक भरलेला नाही. वेबसाइटवर त्या ओळी दिसत नाहीत."],
+  requests: ["Bookings waiting for your approval", "मंजुरीच्या प्रतीक्षेतील अपॉइंटमेंट"], approveRequest: ["Approve", "मंजूर करा"], rejectRequest: ["Reject", "नाकारा"],
+  rejectNote: ["The patient gets a message that the clinic cannot accept this appointment, and the time becomes free again.", "क्लिनिकला ही अपॉइंटमेंट देता येत नाही असा संदेश रुग्णाला जातो व ती वेळ पुन्हा मोकळी होते."],
   // Bookings
   day: ["Day", "दिवस"], week: ["Week", "आठवडा"], earlier: ["Earlier", "आधीचे"], later: ["Later", "नंतरचे"], goTo: ["Go to date", "तारखेला जा"], show: ["Show", "दाखवा"], addBooking: ["Add a booking", "अपॉइंटमेंट जोडा"], how: ["How did they book?", "कशी घेतली?"],
-  website: ["Website", "वेबसाइट"], phone: ["Phone", "फोन"], walk_in: ["Walk-in", "प्रत्यक्ष"], confirmed: ["Booked", "निश्चित"], completed: ["Completed", "पूर्ण"], cancelled: ["Cancelled", "रद्द"], no_show: ["Did not come", "आले नाहीत"],
+  website: ["Website", "वेबसाइट"], phone: ["Phone", "फोन"], walk_in: ["Walk-in", "प्रत्यक्ष"], pending: ["Waiting for approval", "मंजुरी बाकी"], rejected: ["Rejected", "नाकारली"], confirmed: ["Booked", "निश्चित"], completed: ["Completed", "पूर्ण"], cancelled: ["Cancelled", "रद्द"], no_show: ["Did not come", "आले नाहीत"],
   patient: ["Patient's name", "रुग्णाचे नाव"], age: ["Age", "वय"], mobile: ["Mobile number", "मोबाईल क्रमांक"], adult: ["Adult coming along (if under 18)", "सोबतची प्रौढ व्यक्ती (18 खालील असल्यास)"], bookedBy: ["Booked by", "कोणी घेतली"], concern: ["Concern", "त्रास"], other: ["Something else", "दुसरा काही त्रास"],
   allPages: ["All pages of the panel", "पॅनेलची सर्व पाने"],
   mode: ["Kind of visit", "भेटीचा प्रकार"], modeClinic: ["At the clinic", "क्लिनिकमध्ये"], modeVideo: ["Video consultation", "व्हिडिओ सल्ला"], videoAgreed: ["The patient agrees to a consultation by video. A patient under 18 will have an adult present.", "व्हिडिओ सल्ल्यासाठी रुग्णाची संमती आहे. 18 वर्षांखालील रुग्णासोबत प्रौढ व्यक्ती असेल."],
@@ -89,6 +94,10 @@ const ui = {
   // Doctor, reviews, settings
   profileName: ["Name", "नाव"], title: ["Title under the name", "नावाखालील पद"], qualifications: ["Degree, exactly as registered", "पदवी, नोंदणीप्रमाणे"], council: ["Council", "परिषद"], registrationNo: ["Registration number", "नोंदणी क्रमांक"], experience: ["Experience", "अनुभव"], languages: ["Languages, with commas between", "भाषा, स्वल्पविरामाने वेगळ्या"], fee: ["Consultation fee in rupees", "तपासणी शुल्क, रुपये"],
   videoDays: ["Days for video consultation", "व्हिडिओ सल्ल्याचे दिवस"], photo: ["Photo", "फोटो"], photoHelp: ["JPG, PNG or WebP, up to 4 MB. Use a real photo of the doctor.", "JPG, PNG किंवा WebP, 4 MB पर्यंत. डॉक्टरांचा खरा फोटो वापरा."], upload: ["Upload", "अपलोड करा"], unconfirmed: ["Leave a box empty until the fact is confirmed. Empty rows are hidden on the site.", "माहिती निश्चित होईपर्यंत चौकट रिकामी ठेवा. रिकाम्या ओळी साइटवर दिसत नाहीत."],
+  patientVideos: ["Patient videos", "रुग्णांचे व्हिडिओ"], patientVideosHelp: ["A video appears on the home page only when both boxes are ticked. Untick one to take it off.", "दोन्ही चौकोनांत खूण असेल तरच व्हिडिओ मुख्यपृष्ठावर दिसतो. काढून टाकण्यासाठी एक खूण काढा."],
+  videoAsk1: ["The clinic has written consent from every person in this video to show it on the website.", "हा व्हिडिओ संकेतस्थळावर दाखवण्यासाठी त्यातील प्रत्येक व्यक्तीची लेखी संमती क्लिनिककडे आहे."],
+  videoAsk2: ["I listened to the whole video. Nobody promises a cure or talks about a condition on hold.", "मी पूर्ण व्हिडिओ ऐकला आहे. त्यात कोणीही बरे होण्याचे आश्वासन देत नाही किंवा रोखलेल्या आजाराबद्दल बोलत नाही."],
+  videoMissing: ["The file is not on the server yet. See docs/DEPLOYMENT.md.", "फाइल अजून सर्व्हरवर नाही. docs/DEPLOYMENT.md पाहा."],
   googleLink: ["Link to the clinic's Google reviews", "क्लिनिकच्या Google अभिप्रायांची लिंक"], reviewsHelp: ["Reviews are never typed in here. More than one listing may exist, so confirm the right one with the owner. The home page shows the link. Empty means no reviews section.", "येथे अभिप्राय कधीही स्वतः लिहू नयेत. एकापेक्षा जास्त नोंदी असू शकतात, म्हणून योग्य नोंद मालकांकडून निश्चित करा. ही लिंक मुख्यपृष्ठावर दिसते. रिकामी ठेवल्यास अभिप्रायांचा भाग दिसत नाही."], placeId: ["Google Place ID (optional)", "Google Place ID (ऐच्छिक)"], placeIdHelp: ["With the Place ID and a Google key, visitors can also read the reviews on the site. Google does not allow choosing or storing them. Reviews that the claim checker flags are left out.", "Place ID व Google key असल्यास अभिप्राय साइटवरही वाचता येतात. ते निवडून किंवा साठवून ठेवण्यास Google परवानगी देत नाही. दावा तपासणीत अडकणारे अभिप्राय दाखवले जात नाहीत."],
   contact: ["Contact details", "संपर्क"], whatsappLink: ["WhatsApp link", "व्हॉट्सॲप लिंक"], email: ["Email", "ईमेल"], instagramClinic: ["Clinic's Instagram name", "क्लिनिकचे Instagram नाव"], instagramDoctor: ["Doctor's Instagram name", "डॉक्टरांचे Instagram नाव"], address: ["Address", "पत्ता"], mapQuery: ["Search text for the map", "नकाशासाठी शोध मजकूर"],
   holidayNotice: ["Holiday notice on the home page", "मुख्यपृष्ठावरील सुट्टीची सूचना"], holidayHelp: ["Empty means no notice. To close booking, also add leave.", "रिकामे ठेवल्यास सूचना दिसत नाही. अपॉइंटमेंट बंद करण्यासाठी सुट्टीही जोडा."], offer: ["Opening offer", "शुभारंभाची ऑफर"], offerOn: ["Show the offer between these dates", "या तारखांदरम्यान ऑफर दाखवा"], lastDay: ["Last day", "शेवटचा दिवस"], firstDay: ["First day", "पहिला दिवस"],
@@ -105,7 +114,7 @@ const fields = {
   schedule: ["Daily schedule", "रोजचे वेळापत्रक"], included: ["What is included", "काय समाविष्ट आहे"], preparation: ["Preparation", "पूर्वतयारी"], aftercare: ["Aftercare", "नंतरची काळजी"], summary: ["Summary", "सारांश"], body: ["Text", "मजकूर"],
 } satisfies Record<string, Pair>;
 
-const messageKinds = { confirmation: ["Confirmation", "निश्चिती"], reschedule: ["New time", "नवीन वेळ"], cancellation: ["Cancellation", "रद्द"], reminder: ["Reminder", "आठवण"], videoLink: ["Video link", "व्हिडिओ लिंक"] } satisfies Record<string, Pair>;
+const messageKinds = { request: ["Request received", "विनंती मिळाली"], rejection: ["Not accepted", "नाकारली"], confirmation: ["Confirmation", "निश्चिती"], reschedule: ["New time", "नवीन वेळ"], cancellation: ["Cancellation", "रद्द"], reminder: ["Reminder", "आठवण"], videoLink: ["Video link", "व्हिडिओ लिंक"] } satisfies Record<string, Pair>;
 
 const weekdays = [["Sunday", "रविवार"], ["Monday", "सोमवार"], ["Tuesday", "मंगळवार"], ["Wednesday", "बुधवार"], ["Thursday", "गुरुवार"], ["Friday", "शुक्रवार"], ["Saturday", "शनिवार"]] satisfies Pair[];
 

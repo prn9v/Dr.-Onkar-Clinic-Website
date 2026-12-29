@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { cancelBooking, markBooking, moveBooking, saveVideoLink } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/action-button";
 import { ActionForm } from "@/components/admin/action-form";
-import { concernLabel, ContactLinks, Input } from "@/components/admin/parts";
+import { concernLabel, ContactLinks, Decision, Input, shownStatus } from "@/components/admin/parts";
 import { TimeField } from "@/components/admin/time-field";
 import { findBooking } from "@/lib/admin/appointments";
 import { adminPage } from "@/lib/admin/page";
@@ -18,7 +18,7 @@ export default async function BookingPage({ params }: PageProps<"/admin/bookings
   const id = booking._id.toString();
   const { patient } = booking;
   const begun = booking.startAt <= new Date();
-  const status = booking.status as "confirmed" | "completed" | "cancelled" | "no_show";
+  const status = shownStatus(booking);
   const rows: [string, React.ReactNode][] = [
     [t.pickTime, slotLabel(booking.startAt.toISOString(), lang)], [t.status, t[status]], [t.mode, booking.mode === "video" && t.modeVideo], [t.reference, booking.reference],
     [t.patient, `${patient?.name ?? ""} (${t.age} ${patient?.age ?? ""})`], [t.mobile, patient && <ContactLinks mobile={patient.mobileE164} t={t} />],
@@ -31,6 +31,7 @@ export default async function BookingPage({ params }: PageProps<"/admin/bookings
       <dl className="mt-5 max-w-2xl divide-y divide-line border-y border-line">
         {rows.filter(([, value]) => value).map(([label, value]) => <div key={label} className="grid py-3 sm:grid-cols-[14rem_1fr]"><dt className="text-muted">{label}</dt><dd>{value}</dd></div>)}
       </dl>
+      {status === "pending" && <div className="mt-6"><Decision booking={booking} t={t} /></div>}
       {status === "confirmed" && booking.mode === "video" && (
         <ActionForm key={booking.videoLink} action={saveVideoLink.bind(null, id)} labels={t} submit={t.saveLink} className="mt-6 max-w-2xl rounded-card border border-line p-5">
           <Input label={t.meetingLink} name="videoLink" type="url" pattern="https://.*" placeholder="https://" defaultValue={booking.videoLink} />

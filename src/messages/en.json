@@ -57,7 +57,7 @@
     "vataText": "movement", "pittaText": "heat and digestion", "kaphaText": "structure and stability"
   },
   "videos": {
-    "title": "Patients in their own words",
+    "title": "Reviews from our patients",
     "note": "These are personal experiences. Every person is different, and results vary.",
     "label": "Video of a patient speaking, {number}",
     "preview": "Local preview only. Hidden on the live site until consent and content are checked."
@@ -239,7 +239,7 @@
     "notice": "We use these details only for your appointment and messages about it. The doctor and clinic staff can see them. To withdraw consent or have them deleted, call or email the clinic.",
     "privacyLink": "Read the privacy notice", "submit": "Send OTP", "sending": "Please wait…",
     "otpTitle": "Enter the OTP", "otpText": "We sent a 6-digit code on WhatsApp to {mobile}. No code? Check that this number is on WhatsApp, or call the clinic.", "otpLabel": "6-digit OTP", "otpHold": "Your time is kept for 10 minutes.",
-    "testCode": "Test mode. Your OTP is {code}", "verify": "Confirm appointment", "resend": "Send again", "resendWait": "Send again in {seconds} seconds", "resent": "A new OTP has been sent on WhatsApp.",
+    "testCode": "Test mode. Your OTP is {code}", "verify": "Send booking request", "approval": "The clinic checks each request and confirms it on WhatsApp.", "resend": "Send again", "resendWait": "Send again in {seconds} seconds", "resent": "A new OTP has been sent on WhatsApp.",
     "chooseAgain": "Choose a time again",
     "errors": {
       "videoConsent": "Please agree to the video consultation first.",
@@ -256,12 +256,13 @@
     "videoWait": "The meeting link will appear here when the clinic adds it. You will also get it in a message.",
     "videoJoin": "Join the video call",
     "videoBring": "Keep your old reports and current prescriptions near you. Sit in a quiet place with good internet.",
-    "title": "Your appointment", "confirmed": "Your appointment is booked", "cancelled": "This appointment is cancelled", "past": "This appointment is over",
+    "title": "Your appointment", "pending": "Your request is with the clinic", "pendingText": "Your appointment is not booked yet. This time is kept for you while the clinic checks the request. You will get a WhatsApp message with the answer.", "rejected": "The clinic could not accept this appointment", "rejectedText": "Please choose another time, or call the clinic.",
+    "confirmed": "Your appointment is booked", "cancelled": "This appointment is cancelled", "past": "This appointment is over",
     "reference": "Reference", "when": "Date and time", "where": "Address", "bring": "Before you come",
     "saveLink": "Keep this page's link. You can change or cancel your appointment here.",
     "calendar": "Add to calendar", "reschedule": "Change the time", "cancel": "Cancel appointment",
     "cancelAsk": "Do you want to cancel this appointment?", "cancelYes": "Yes, cancel it", "keep": "No, keep it",
-    "moveTo": "Move to {slot}", "moved": "Your appointment has been moved.", "working": "Please wait…",
+    "moveTo": "Ask for {slot}", "moveNote": "The clinic has to accept the new time. Your current time is given up.", "moved": "Your request for the new time has been sent to the clinic.", "working": "Please wait…",
     "late": "It is too late to change this online. Please call the clinic.", "gone": "This appointment can no longer be changed online. Please call the clinic.",
     "again": "Book a new appointment",
     "missingTitle": "We could not find this appointment", "missingText": "The link may be incomplete or no longer valid. Please call the clinic."

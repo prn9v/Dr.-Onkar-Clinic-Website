@@ -6,6 +6,7 @@ import * as seed from "@/data/clinic";
 import { concerns as seedConcerns } from "@/data/concerns";
 import { ConcernModel, DoctorModel, PackageModel, PatientVideoModel, PostModel, SettingsModel, TreatmentModel } from "@/models/content";
 import { connectDb } from "./db";
+import { isStored } from "./patient-files";
 import { isPackagePublic, isPostPublic, isPreviewable, isPublic, isTreatmentPublic, isVideoCleared, PUBLIC_FILTER } from "./publishing";
 import type { CarePackage, Concern, Doctor, PatientVideo, Post, Publishable, Settings, Treatment } from "./types";
 
@@ -69,7 +70,7 @@ export const getSettings = cache(async (): Promise<Settings> => {
   return saved ? { ...saved, booking: { ...seed.settings.booking, ...saved.booking } } : seed.settings;
 });
 
-/** Uncleared videos are returned in local development only, where the page labels them as a preview. */
+/** A video without its file is left out. Uncleared videos are returned in local development only, where the page labels them as a preview. */
 export const getPatientVideos = cache(async (): Promise<(PatientVideo & { cleared: boolean })[]> => {
   let videos = seed.patientVideos;
   if (hasDb()) {
@@ -79,5 +80,5 @@ export const getPatientVideos = cache(async (): Promise<(PatientVideo & { cleare
   const isDev = process.env.NODE_ENV === "development";
   return videos
     .map((video) => ({ ...video, cleared: isVideoCleared(video) }))
-    .filter((v) => v.cleared || (isDev && existsSync(join(process.cwd(), "public", v.src))));
+    .filter((v) => (v.cleared || isDev) && (isStored(v) || existsSync(join(process.cwd(), "public", v.src))));
 });

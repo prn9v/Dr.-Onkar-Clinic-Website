@@ -17,7 +17,7 @@ export type ClosureRow = Closure & { _id: Types.ObjectId };
 export const describeBookings = (list: Appointment[]) => list.map((a) => `${indiaDate(a.startAt)} ${indiaTime(a.startAt)}, ${a.reference}`);
 
 export const activeBookings = async (filter: object, now: Date) =>
-  AppointmentModel.find({ ...filter, occupiesSlot: true, $or: [{ status: "confirmed" }, { status: "held", holdExpiresAt: { $gt: now } }] }).sort({ startAt: 1 }).lean<Appointment[]>();
+  AppointmentModel.find({ ...filter, occupiesSlot: true, $or: [{ status: { $in: ["pending", "confirmed"] } }, { status: "held", holdExpiresAt: { $gt: now } }] }).sort({ startAt: 1 }).lean<Appointment[]>();
 
 export function listClosures(actor: Actor, now = new Date()) {
   assertCan(actor, "bookings");

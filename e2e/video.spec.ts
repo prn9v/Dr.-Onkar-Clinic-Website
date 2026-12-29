@@ -49,10 +49,21 @@ test("the doctor offers video, a patient books it and staff send the link", asyn
   await patient.getByRole("button", { name: "Send OTP" }).click();
   await patient.locator("#otp").fill(/\d{6}/.exec(await patient.getByTestId("test-code").innerText())![0]);
   await patient.locator("main form button[type=submit]").click();
+  await expect(patient.getByRole("heading", { level: 1 })).toHaveText("Your request is with the clinic");
+  await axe();
+  const reference = /SV-\w{6}/.exec(await patient.locator("main").innerText())![0];
+  const answer = async (button: string) => {
+    await page.goto("/admin");
+    const request = page.getByRole("listitem").filter({ hasText: reference });
+    await request.getByRole("button", { name: button }).click();
+    return request;
+  };
+  await expect(await answer("Approve")).toHaveCount(0);
+  await patient.reload();
+  await expect(patient.getByRole("heading", { level: 1 })).toHaveText("Your appointment is booked");
   await expect(patient.getByText("The meeting link will appear here")).toBeVisible();
   await expect(patient.getByText("Janata Complex", { exact: false }).locator("visible=true").and(patient.locator("main *"))).toHaveCount(0);
   await axe();
-  const reference = /SV-\w{6}/.exec(await patient.locator("main").innerText())![0];
 
   const day = await patient.locator("main dd").first().innerText();
   await page.goto("/admin/bookings?view=week");
@@ -71,7 +82,17 @@ test("the doctor offers video, a patient books it and staff send the link", asyn
   await patient.getByRole("button", { name: "Change the time" }).click();
   await patient.locator('[role="group"] button').first().click();
   await patient.locator("main section > div:last-child button").first().click();
-  await expect(patient.getByText("Your appointment has been moved.")).toBeVisible();
+  await expect(patient.getByText("Your request for the new time has been sent to the clinic.")).toBeVisible();
+  await expect(patient.getByRole("link", { name: "Join the video call" })).toHaveCount(0);
+
+  const request = await answer("Reject");
+  await expect(request.getByText("The patient gets a message")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await request.getByRole("button", { name: "Yes" }).click();
+  await expect(request).toHaveCount(0);
+  await patient.reload();
+  await expect(patient.getByRole("heading", { level: 1 })).toHaveText("The clinic could not accept this appointment");
+  await axe();
   expect(problems).toEqual([]);
 
   await patient.goto("/en/doctors/dr-onkar-kondolikar");

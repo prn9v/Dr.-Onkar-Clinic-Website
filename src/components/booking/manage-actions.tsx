@@ -65,7 +65,8 @@ export function ManageActions({ token, mode: visit, locale, labels, picker, unav
       {mode === "move" && (
         <section aria-label={labels.reschedule}>
           <SlotPicker endpoint={`/api/availability?mode=${visit}`} locale={locale} labels={picker} selected={slot} alternatives={alternatives} onSelect={(next) => { setSlot(next); }} />
-          <div className="mt-6 flex flex-col gap-3">
+          <p className="mt-6">{labels.moveNote}</p>
+          <div className="mt-4 flex flex-col gap-3">
             {slot && <Button disabled={busy} onClick={() => run(() => moveAppointment(token, slot), labels.moved)}>{busy ? labels.working : labels.moveTo.replace("{slot}", slotLabel(slot, locale))}</Button>}
             <Button disabled={busy} variant="outline" onClick={() => setMode("idle")}>{labels.keep}</Button>
           </div>

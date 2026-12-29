@@ -68,11 +68,19 @@ npm run launch:check -- .env.launch
 
 Google does not allow storing reviews, so the site cannot offer hand-picked ones.
 
+## Patient videos (optional)
+
+The two videos are not in the public GitHub repository, so the host does not have them.
+
+1. Put the files in `public/media/patients` on your computer (see the README there).
+2. Run `npm run videos:upload -- .env.launch`. It copies them to the clinic's database, about 19 MB. Nobody can see them yet.
+3. When there is written consent from every person and somebody has listened to each video, tick both boxes in `/admin`, **Reviews**. See [CONTENT_NEEDED.md](CONTENT_NEEDED.md).
+
 ## 7. Opening online booking
 
 1. Follow part 2 of [WHATSAPP_SETUP.md](WHATSAPP_SETUP.md): the clinic's number, business verification and approved templates.
 2. Set `WHATSAPP_ACCESS_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` in Vercel for **Production** and redeploy. Booking opens by itself.
-3. Test with your own mobile: OTP, confirmation, moving, cancelling, and the reminder the next morning.
+3. Test with your own mobile: OTP, request, approving and rejecting in `/admin`, moving, cancelling, and the reminder the next morning.
 4. For video: enter the degree and registration number and choose the video days on the **Doctor** page, then switch video on in **Settings**.
 
 ## Later

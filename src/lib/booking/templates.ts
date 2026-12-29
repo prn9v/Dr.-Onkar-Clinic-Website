@@ -1,11 +1,13 @@
 import type { Locale } from "@/i18n/routing";
 
-export type MessageKind = "otp" | "confirmation" | "reschedule" | "cancellation" | "reminder" | "videoConfirmation" | "videoLink" | "videoReminder";
+export type MessageKind = "otp" | "request" | "rejection" | "confirmation" | "reschedule" | "cancellation" | "reminder" | "videoConfirmation" | "videoLink" | "videoReminder";
 
 /** The names in WhatsApp Manager. */
 export const TEMPLATE_NAMES: Record<MessageKind, string> = {
   otp: "clinic_booking_otp",
+  request: "clinic_booking_request",
   confirmation: "clinic_booking_confirmed",
+  rejection: "clinic_booking_declined",
   reschedule: "clinic_booking_moved",
   cancellation: "clinic_booking_cancelled",
   reminder: "clinic_booking_reminder",
@@ -24,6 +26,16 @@ export const templates: Record<MessageKind, Record<Locale, string>> = {
     mr: "{{code}} हा श्री विश्वमित्र क्लिनिकमधील अपॉइंटमेंटसाठी आपला OTP आहे. तो 5 मिनिटांपर्यंत चालेल. हा कोणालाही सांगू नका.",
     hi: "{{code}} श्री विश्वमित्र क्लिनिक में अपॉइंटमेंट के लिए आपका OTP है। यह 5 मिनट तक मान्य है। इसे किसी को न बताएँ।",
     en: "{{code}} is your OTP for an appointment at Shri Vishwamitra Clinic. It is valid for 5 minutes. Do not share it with anyone.",
+  },
+  request: {
+    mr: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकला आपली अपॉइंटमेंटची विनंती मिळाली आहे. दिनांक: {{date}}, वेळ: {{time}}. संदर्भ क्रमांक: {{reference}}. अपॉइंटमेंट अजून निश्चित झालेली नाही. क्लिनिकचे उत्तर व्हॉट्सॲपवर मिळेल. विनंती पाहण्यासाठी किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.",
+    hi: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक को आपके अपॉइंटमेंट का अनुरोध मिल गया है। दिनांक: {{date}}, समय: {{time}}. संदर्भ संख्या: {{reference}}. अपॉइंटमेंट अभी तय नहीं हुआ है। क्लिनिक का जवाब व्हाट्सऐप पर मिलेगा। अनुरोध देखने या रद्द करने के लिए: {{link}} धन्यवाद।",
+    en: "Namaskar {{name}}, Shri Vishwamitra Clinic has received your appointment request. Date: {{date}}, time: {{time}}. Reference: {{reference}}. The appointment is not booked yet. The clinic will reply on WhatsApp. To see or cancel the request: {{link}} Thank you.",
+  },
+  rejection: {
+    mr: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकला {{date}} रोजी {{time}} ची अपॉइंटमेंट देता आली नाही. संदर्भ क्रमांक: {{reference}}. कृपया दुसऱ्या वेळेसाठी संकेतस्थळावर विनंती करा किंवा क्लिनिकला कॉल करा.",
+    hi: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिक {{date}} को {{time}} का अपॉइंटमेंट नहीं दे सका। संदर्भ संख्या: {{reference}}. कृपया दूसरे समय के लिए वेबसाइट पर अनुरोध करें या क्लिनिक को कॉल करें।",
+    en: "Namaskar {{name}}, Shri Vishwamitra Clinic could not accept your appointment request for {{date}} at {{time}}. Reference: {{reference}}. Please ask for another time on the website, or call the clinic.",
   },
   confirmation: {
     mr: "नमस्कार {{name}}, श्री विश्वमित्र क्लिनिकमधील आपली अपॉइंटमेंट निश्चित झाली आहे. दिनांक: {{date}}, वेळ: {{time}}. संदर्भ क्रमांक: {{reference}}. कृपया जुने रिपोर्ट सोबत आणावेत. बदल किंवा रद्द करण्यासाठी: {{link}} धन्यवाद.",

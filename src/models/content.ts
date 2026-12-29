@@ -103,6 +103,14 @@ export const PatientVideoModel = model<PatientVideo>("PatientVideo", {
   contentReviewed: { type: Boolean, default: false },
 });
 
+/** One part of a patient video or its picture. "start" is the position of the part in the file. */
+export const PatientFileModel = model<{ file: string; start: number; size: number; data: Buffer }>("PatientFile", {
+  file: { type: String, required: true },
+  start: { type: Number, required: true },
+  size: { type: Number, required: true },
+  data: { type: Buffer, required: true },
+}, (schema) => { schema.index({ file: 1, start: 1 }, { unique: true }); });
+
 export const SettingsModel = model<Settings & { key: string }>("Settings", {
   key: { type: String, required: true, unique: true },
   phoneE164: { type: String, required: true },

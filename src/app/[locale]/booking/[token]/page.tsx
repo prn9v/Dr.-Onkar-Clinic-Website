@@ -28,11 +28,15 @@ export default async function ManageBookingPage({ params }: PageProps<"/[locale]
   if (!booking) return <PhoneFallback title={t("manage.missingTitle")} text={t("manage.missingText")} />;
 
   const active = booking.status === "confirmed";
+  const pending = booking.status === "pending";
+  const heading = { pending: "manage.pending", confirmed: "manage.confirmed", rejected: "manage.rejected", cancelled: "manage.cancelled", completed: "manage.past", no_show: "manage.past" } as const;
   const isVideo = booking.mode === "video";
   const phone = <a href={`tel:${settings.phoneE164}`} className="inline-flex min-h-12 items-center font-medium text-tulsi underline underline-offset-4">{settings.phoneDisplay}</a>;
   return (
     <div className="container-page max-w-3xl! py-12 lg:py-20">
-      <h1 className="lg:text-[2.75rem]!">{t(active ? "manage.confirmed" : booking.status === "cancelled" ? "manage.cancelled" : "manage.past")}</h1>
+      <h1 className="lg:text-[2.75rem]!">{t(heading[booking.status])}</h1>
+      {pending && <p className="mt-5 border-l-4 border-haldi bg-sage px-5 py-4">{t("manage.pendingText")}</p>}
+      {booking.status === "rejected" && <div className="mt-5"><p>{t("manage.rejectedText")}</p>{phone}</div>}
       <dl className="mt-8 border-t border-line [&_dt]:text-small [&_dt]:text-muted">
         <div className="border-b border-line py-4"><dt>{t("manage.when")}</dt><dd className="font-heading text-h3 leading-snug text-neem">{slotLabel(booking.startAt, locale)}</dd></div>
         <div className="border-b border-line py-4"><dt>{t("manage.reference")}</dt><dd className="font-bold">{booking.reference}</dd></div>
@@ -41,13 +45,13 @@ export default async function ManageBookingPage({ params }: PageProps<"/[locale]
           : <div className="border-b border-line py-4"><dt>{t("manage.where")}</dt><dd>{text(settings.address, locale)}</dd></div>)}
         {active && <div className="border-b border-line py-4"><dt>{t(isVideo ? "visit.title" : "manage.bring")}</dt><dd>{t(isVideo ? "manage.videoBring" : "visit.reports")}</dd><dd>{t("visit.fee")}</dd></div>}
       </dl>
-      {active && (
+      {(active || pending) && (
         <>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          {active && <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             {isVideo && booking.videoLink && <Button asChild><a href={booking.videoLink} target="_blank" rel="noopener noreferrer"><Video aria-hidden />{t("manage.videoJoin")}</a></Button>}
             <Button asChild variant={isVideo && booking.videoLink ? "outline" : "primary"}><a href={`/api/calendar/${token}`} download="appointment.ics"><CalendarPlus aria-hidden />{t("manage.calendar")}</a></Button>
             {!isVideo && <Button asChild variant="outline"><a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(settings.mapQuery)}`}><Navigation aria-hidden />{t("actions.directions")}</a></Button>}
-          </div>
+          </div>}
           <div className="mt-10 border-t border-line pt-8">
             {booking.canChange
               ? <><p className="mb-5">{t("manage.saveLink")}</p><ManageActions mode={booking.mode} token={token} locale={locale} labels={messages.manage} picker={messages.booking} unavailable={t("booking.errors.unavailable")} /></>
@@ -55,7 +59,7 @@ export default async function ManageBookingPage({ params }: PageProps<"/[locale]
           </div>
         </>
       )}
-      {!active && <div className="mt-8"><Button asChild><Link href="/book">{t("manage.again")}</Link></Button></div>}
+      {!active && !pending && <div className="mt-8"><Button asChild><Link href="/book">{t("manage.again")}</Link></Button></div>}
     </div>
   );
 }

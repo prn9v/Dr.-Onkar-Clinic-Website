@@ -14,12 +14,23 @@ Open `/admin` on the clinic's website and sign in. On a phone, use the bar at th
 
 ## Every day
 
-1. Open **Today**. It shows appointments, messages that were not sent, and new enquiries.
+1. Open **Today**. It shows bookings waiting for your approval, appointments, messages that were not sent, and new enquiries.
 2. If a message was not sent, press **Send again**, or call the patient and press **Done, I told the patient**.
 3. Open **Enquiries**, contact the person, change the status and write a short note. Do not write medical details in the note.
 4. After a visit, open the booking and press **Completed** or **Did not come**.
 
+## Approving bookings
+
+A booking from the website is only a request until the clinic answers. **Today** lists the requests at the top, and looks for new ones every minute while it is open. The site does not alert you in any other way, so open it several times a day.
+
+- **Approve:** the appointment is booked and the patient gets a confirmation on WhatsApp.
+- **Reject:** nothing is booked, the time becomes free again and the patient gets a message.
+
+The time stays reserved while the patient waits. If a patient changes the time of a booking, it comes back here for a new approval. A request whose time has passed can only be rejected. Call that patient.
+
 ## Phone or walk-in booking
+
+These need no approval, because you add them yourself.
 
 Press **Add a booking**, fill in the details, choose a free time and save. Ask the patient for permission to store the details before you tick the box. A patient under 18 needs an adult's name.
 
@@ -34,6 +45,7 @@ Press **Add a booking**, fill in the details, choose a free time and save. Ask t
 ## Articles and reviews
 
 - **Articles:** write and approve them like any other page. The link to the articles appears on the site with the first one.
+- **Patient videos:** on the **Reviews** page. A video appears on the home page only when both boxes are ticked: written consent from every person in it, and somebody has listened to all of it. Untick one to take it off, for example when a patient asks.
 - **Google reviews:** save the link to the right Google listing. Never type or copy a review. Google does not allow choosing which ones to show.
 
 ## Leave

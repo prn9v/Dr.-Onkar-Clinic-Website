@@ -192,15 +192,16 @@ export async function confirmHold(hold: unknown, code: unknown, now = new Date()
     const left = OTP_ATTEMPTS - challenge.attempts;
     return left > 0 ? { ok: false, error: "wrong", left } : fail("locked");
   }
-  const confirmed = await AppointmentModel.findOneAndUpdate(
+  // The code only proves the number. The clinic still has to accept the booking.
+  const requested = await AppointmentModel.findOneAndUpdate(
     { _id: token.id, status: "held", occupiesSlot: true, holdExpiresAt: { $gt: now } },
-    { $set: { status: "confirmed" }, $unset: { holdExpiresAt: 1 } },
+    { $set: { status: "pending" }, $unset: { holdExpiresAt: 1 } },
     { returnDocument: "after" },
   ).lean<Appointment>();
-  if (!confirmed) return fail("expired");
+  if (!requested) return fail("expired");
   await OtpChallengeModel.deleteOne({ appointmentId: token.id });
-  await notify("confirmation", confirmed);
-  return { ok: true, token: manageToken(confirmed) };
+  await notify("request", requested);
+  return { ok: true, token: manageToken(requested) };
 }
 
 export interface BookingView {
@@ -214,6 +215,7 @@ export interface BookingView {
   canChange: boolean;
 }
 
+const CHANGEABLE: Appointment["status"][] = ["pending", "confirmed"];
 const changeDeadline = async (now: Date) => new Date(now.getTime() + (await getSettings()).booking.changeCutoffHours * HOUR);
 
 /** Only reads. Opening the link changes nothing. */
@@ -225,9 +227,10 @@ export async function getBooking(tokenText: unknown, now = new Date()): Promise<
   if (!found) return null;
   return {
     reference: found.reference, startAt: found.startAt.toISOString(), endAt: found.endAt.toISOString(),
-    status: found.status as BookingView["status"], mode: found.mode,
+    // Nobody accepted it in time, so the patient should not go on waiting.
+    status: found.status === "pending" && found.startAt <= now ? "rejected" : (found.status as BookingView["status"]), mode: found.mode,
     videoLink: found.status === "confirmed" ? found.videoLink : undefined,
-    canChange: found.status === "confirmed" && found.startAt > (await changeDeadline(now)),
+    canChange: CHANGEABLE.includes(found.status) && found.startAt > (await changeDeadline(now)),
   };
 }
 
@@ -235,13 +238,16 @@ async function changeBooking(tokenText: unknown, now: Date, update: object) {
   const token = readToken("manage", tokenText);
   if (!token) return null;
   return AppointmentModel.findOneAndUpdate(
-    { _id: token.id, tokenVersion: token.version, status: "confirmed", startAt: { $gt: await changeDeadline(now) } },
+    { _id: token.id, tokenVersion: token.version, status: { $in: CHANGEABLE }, startAt: { $gt: await changeDeadline(now) } },
     update,
     { returnDocument: "after" },
   ).lean<Appointment>();
 }
 
-const whyUnchanged = async (token: unknown, now: Date) => fail((await getBooking(token, now))?.status === "confirmed" ? "late" : "gone");
+async function whyUnchanged(token: unknown, now: Date) {
+  const booking = await getBooking(token, now);
+  return fail(booking && CHANGEABLE.includes(booking.status) ? "late" : "gone");
+}
 
 export async function cancelBooking(token: unknown, now = new Date()): Promise<ChangeResult> {
   await ready();
@@ -251,7 +257,7 @@ export async function cancelBooking(token: unknown, now = new Date()): Promise<C
   return { ok: true };
 }
 
-/** One update of the same record: if the new slot is taken, nothing changes and the old one stays booked. */
+/** One update of the same record: if the new slot is taken, nothing changes and the old one stays. The clinic has to accept the new time. */
 export async function rescheduleBooking(tokenText: unknown, startAt: unknown, now = new Date()): Promise<ChangeResult> {
   await ready();
   const id = readToken("manage", tokenText)?.id;
@@ -261,9 +267,9 @@ export async function rescheduleBooking(tokenText: unknown, startAt: unknown, no
   if (!slot) return taken(startAt, now, view);
   await freeExpiredHold((await getDoctor()).slug, slot.startAt, now);
   try {
-    const moved = await changeBooking(tokenText, now, { $set: { ...slot, reminder: { state: "pending", attempts: 0 } } });
+    const moved = await changeBooking(tokenText, now, { $set: { ...slot, status: "pending", reminder: { state: "pending", attempts: 0 } } });
     if (!moved) return whyUnchanged(tokenText, now);
-    await notify("reschedule", moved);
+    await notify("request", moved);
     return { ok: true };
   } catch (error) {
     if (isDuplicate(error, "startAt")) return taken(startAt, now, view);

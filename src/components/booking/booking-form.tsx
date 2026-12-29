@@ -278,6 +278,7 @@ function OtpStep({ labels, hold, mobile, onConfirmed, onRestart }: OtpProps) {
   return (
     <form onSubmit={confirm} noValidate className="space-y-5">
       <p>{labels.otpText.replace("{mobile}", mobile)} {labels.otpHold}</p>
+      <p className="mt-3">{labels.approval}</p>
       {testCode && <p className="border-l-4 border-haldi bg-sage px-5 py-3 font-medium" data-testid="test-code">{labels.testCode.replace("{code}", testCode)}</p>}
       <Field id="otp" label={labels.otpLabel}>
         <input
