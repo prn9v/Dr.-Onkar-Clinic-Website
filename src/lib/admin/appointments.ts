@@ -2,7 +2,8 @@ import "server-only";
 import type { QueryFilter } from "mongoose";
 import { z } from "zod";
 import { PRIVACY_NOTICE_VERSION } from "@/data/policies";
-import { notify } from "@/lib/booking/notify";
+import { isManual } from "@/lib/booking/manual";
+import { notify, staffLink } from "@/lib/booking/notify";
 import { ADULT_AGE, OTHER_CONCERN } from "@/lib/booking/schema";
 import { findSlot, freeExpiredHold, isDuplicate, newReference } from "@/lib/booking/service";
 import { getDoctor } from "@/lib/content";
@@ -98,6 +99,13 @@ async function change(bookingId: unknown, filter: QueryFilter<Appointment>, upda
   return changed;
 }
 
+/** Tells the patient. In manual mode the answer is the address that opens WhatsApp with the message, for staff to send. */
+async function tell(kind: MessageRecord["kind"], appointment: Appointment) {
+  await notify(kind, appointment);
+  const patient = isManual() ? await PatientModel.findById(appointment.patientId).lean<Patient>() : null;
+  return patient ? staffLink(kind, appointment, patient) : undefined;
+}
+
 /** Website bookings that wait for the clinic. One whose time has passed stays here until somebody rejects it. */
 export async function pendingBookings(actor: Actor) {
   assertCan(actor, "bookings");
@@ -113,21 +121,21 @@ export async function approveBooking(actor: Actor, bookingId: unknown, startAt: 
   if (request.startAt as Date <= now) throw new AdminError("passed");
   const approved = await change(bookingId, request, { status: "confirmed" });
   await audit(actor, "approveBooking", approved.reference);
-  await notify("confirmation", approved);
+  return tell("confirmation", approved);
 }
 
 export async function rejectBooking(actor: Actor, bookingId: unknown, startAt: unknown) {
   assertCan(actor, "bookings");
   const rejected = await change(bookingId, requestAt(startAt), { status: "rejected", occupiesSlot: false });
   await audit(actor, "rejectBooking", rejected.reference);
-  await notify("rejection", rejected);
+  return tell("rejection", rejected);
 }
 
 export async function cancelByStaff(actor: Actor, bookingId: unknown) {
   assertCan(actor, "bookings");
   const cancelled = await change(bookingId, { status: "confirmed" }, { status: "cancelled", occupiesSlot: false });
   await audit(actor, "cancel", cancelled.reference);
-  await notify("cancellation", cancelled);
+  return tell("cancellation", cancelled);
 }
 
 export async function moveByStaff(actor: Actor, bookingId: unknown, startAt: unknown, now = new Date()) {
@@ -170,16 +178,36 @@ export async function markBooking(actor: Actor, bookingId: unknown, status: unkn
   await audit(actor, "mark", marked.reference, next);
 }
 
-export interface FailedMessage { id: string; kind: MessageRecord["kind"]; booking: BookingRow }
+export interface OpenMessage { id: string; kind: MessageRecord["kind"]; booking: BookingRow }
+
+/** The answer that each message belongs to. After another change it would tell the patient something wrong. */
+const FITS: Record<MessageRecord["kind"], Appointment["status"]> = {
+  request: "pending", confirmation: "confirmed", rejection: "rejected", reschedule: "confirmed", cancellation: "cancelled", reminder: "confirmed", videoLink: "confirmed",
+};
+
+/** Manual mode: messages that nobody has sent yet, for all bookings or for one. */
+export async function messagesToSend(actor: Actor, bookingId?: string, now = new Date()) {
+  assertCan(actor, "bookings");
+  if (!isManual()) return [];
+  return (await openMessages("toSend")).flatMap(({ id: messageId, kind, booking }) => {
+    if (bookingId && booking._id.toString() !== bookingId) return [];
+    if (!booking.patient || booking.status !== FITS[kind] || (booking.status === "confirmed" && booking.startAt <= now)) return [];
+    return [{ id: messageId, kind, booking, link: staffLink(kind, booking, booking.patient) }];
+  });
+}
 
 /** Messages whose last attempt failed and that nobody has dealt with. */
-export async function failedMessages(actor: Actor): Promise<FailedMessage[]> {
+export async function failedMessages(actor: Actor): Promise<OpenMessage[]> {
   assertCan(actor, "bookings");
+  return openMessages("failed");
+}
+
+async function openMessages(state: MessageRecord["state"]): Promise<OpenMessage[]> {
   const last = await MessageModel.aggregate<{ _id: { appointmentId: Appointment["_id"]; kind: MessageRecord["kind"] }; id: Appointment["_id"]; state: string; handled?: boolean }>([
     { $match: { createdAt: { $gte: new Date(Date.now() - 14 * DAY) } } },
     { $sort: { createdAt: 1, _id: 1 } },
     { $group: { _id: { appointmentId: "$appointmentId", kind: "$kind" }, id: { $last: "$_id" }, state: { $last: "$state" }, handled: { $last: "$handled" } } },
-    { $match: { state: "failed", handled: { $ne: true } } },
+    { $match: { state, handled: { $ne: true } } },
   ]);
   const rows = await withPatients(await AppointmentModel.find({ _id: { $in: last.map((m) => m._id.appointmentId) } }).lean<Appointment[]>());
   return last.flatMap((m) => {

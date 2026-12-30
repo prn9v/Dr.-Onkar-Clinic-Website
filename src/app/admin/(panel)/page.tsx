@@ -2,14 +2,15 @@ import Link from "next/link";
 import { resendMessage, settleMessage } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/action-button";
 import { AutoRefresh } from "@/components/admin/auto-refresh";
-import { BookingList, concernLabel, ContactLinks, Decision, isOff, Note, Section } from "@/components/admin/parts";
-import { failedMessages, listBookings, missingVideoLinks, pendingBookings } from "@/lib/admin/appointments";
+import { BookingList, concernLabel, ContactLinks, Decision, isOff, MessagesToSend, Note, Section } from "@/components/admin/parts";
+import { failedMessages, listBookings, messagesToSend, missingVideoLinks, pendingBookings } from "@/lib/admin/appointments";
 import { listContent } from "@/lib/admin/content";
 import { CONTENT_TYPES } from "@/lib/admin/content-fields";
 import { listEnquiries } from "@/lib/admin/enquiries";
 import { adminPage } from "@/lib/admin/page";
 import { can } from "@/lib/admin/roles";
 import { slotLabel } from "@/lib/booking/label";
+import { isManual } from "@/lib/booking/manual";
 import { isBookingReady, isTestMode } from "@/lib/booking/messaging";
 import { getDoctor } from "@/lib/content";
 import { formatDate, indiaDate } from "@/lib/time";
@@ -17,8 +18,8 @@ import { formatDate, indiaDate } from "@/lib/time";
 export default async function TodayPage() {
   const { actor, lang, t } = await adminPage("bookings");
   const today = indiaDate(new Date());
-  const [requests, bookings, noLink, failed, enquiries, doctor, ...lists] = await Promise.all([
-    pendingBookings(actor), listBookings(actor, today), missingVideoLinks(actor), failedMessages(actor), listEnquiries(actor, "new"), getDoctor(), ...CONTENT_TYPES.map(listContent),
+  const [toSend, requests, bookings, noLink, failed, enquiries, doctor, ...lists] = await Promise.all([
+    messagesToSend(actor), pendingBookings(actor), listBookings(actor, today), missingVideoLinks(actor), failedMessages(actor), listEnquiries(actor, "new"), getDoctor(), ...CONTENT_TYPES.map(listContent),
   ]);
   const drafts = lists.flatMap((list, i) => list.filter((item) => item.draft && item.legalStatus !== "hold").map((item) => ({ item, href: `/admin/content/${CONTENT_TYPES[i]}/${item.slug}` })));
   const toApprove = drafts.filter(({ item }) => !item.draft?.approvedAt);
@@ -33,8 +34,10 @@ export default async function TodayPage() {
         {can(actor, "publish") && !(doctor.registrationNo && doctor.qualifications) && <Note><Link href="/admin/doctor" className="underline underline-offset-4">{t.noRegistration}</Link></Note>}
       </div>
       <AutoRefresh />
+      <MessagesToSend messages={toSend} t={t} />
       {requests.length > 0 && (
         <Section title={t.requests} count={requests.length}>
+          {isManual() && <div className="mb-4"><Note>{t.notChecked}</Note></div>}
           <ul className="space-y-4">
             {requests.map((b) => (
               <li key={b._id.toString()} className="rounded-card border-2 border-haldi p-4">

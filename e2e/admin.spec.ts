@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { DEMO_PASSWORD } from "../scripts/demo-users";
+import { catchChats } from "./whatsapp";
 
 test.describe.configure({ mode: "serial" }); // the tests share the clinic's one calendar and one set of pages
 
@@ -50,6 +51,7 @@ test("reception works on a 360 px phone, and sees no owner pages", async ({ page
 });
 
 test("reception adds a phone booking, moves it and cancels it", async ({ page }) => {
+  await catchChats(page);
   await signedIn(page, "reception");
   await page.goto("/admin/bookings/new");
   await page.getByLabel("Patient's name").fill("Phone Person");

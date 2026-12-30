@@ -1,5 +1,6 @@
 import "server-only";
 import type { Locale } from "@/i18n/routing";
+import { isManual } from "./manual";
 import { renderTemplate, type MessageKind } from "./templates";
 import { isWhatsAppReady, sendWhatsApp } from "./whatsapp";
 
@@ -28,10 +29,10 @@ const mockChannel: Channel = {
 export const getChannels = (): Channel[] => [isWhatsAppReady() ? { name: "whatsapp", send: sendWhatsApp } : mockChannel];
 
 /** In test mode nothing is sent and the OTP is shown on the screen. A public site must not run like this. */
-export const isTestMode = () => !isWhatsAppReady() && (process.env.NODE_ENV === "development" || process.env.BOOKING_DEMO === "true");
+export const isTestMode = () => !isManual() && !isWhatsAppReady() && (process.env.NODE_ENV === "development" || process.env.BOOKING_DEMO === "true");
 
-/** Without a way to send the OTP, the booking page offers phone and WhatsApp instead. */
-export const isBookingReady = () => Boolean(process.env.MONGODB_URI && process.env.APP_SECRET && (isWhatsAppReady() || isTestMode()));
+/** Manual mode needs only the database. With OTPs, a site that cannot send them offers phone and WhatsApp instead. */
+export const isBookingReady = () => Boolean(process.env.MONGODB_URI && process.env.APP_SECRET && (isManual() || isWhatsAppReady() || isTestMode()));
 
 /** Returns the name of the channel that worked, or null when all of them failed. */
 export async function deliver(message: Omit<OutgoingMessage, "text">, channels = getChannels()): Promise<string | null> {

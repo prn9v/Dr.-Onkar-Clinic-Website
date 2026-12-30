@@ -10,6 +10,7 @@ Done on 29 December 2026 by the developer (Claude), on the code and a local prod
 | Staff acting beyond their role | Every action and route checks the session **and** the role on the server | Yes |
 | Password guessing | Argon2 hashes, 10 tries per login and 30 per IP address in 15 minutes | Yes |
 | OTP guessing and message flooding | Hashed OTPs, few tries, limits by mobile and IP address | Yes |
+| Fake requests without an OTP | Three open requests per mobile and ten an hour per IP address. Staff see that the number is unchecked and wait for the patient's WhatsApp message. Somebody determined can still block times | Yes |
 | Guessing a booking link | The link is signed with `APP_SECRET`. A changed link shows nothing | Yes |
 | Double booking | A unique index in the database | Yes |
 | Held conditions or drafts going public | One filter for all public reads. Drafts are kept apart from live text | Yes |

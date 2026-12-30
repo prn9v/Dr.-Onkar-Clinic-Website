@@ -111,7 +111,8 @@ const MESSAGE_KINDS = ["request", "confirmation", "rejection", "reschedule", "ca
 export interface MessageRecord {
   appointmentId: Types.ObjectId;
   kind: (typeof MESSAGE_KINDS)[number];
-  state: "sent" | "failed";
+  /** "toSend" waits for a person to press send in WhatsApp. */
+  state: "sent" | "failed" | "toSend";
   channel?: string;
   attempt: number;
   /** Staff dealt with a failed message themselves, for example by phone. */
@@ -121,7 +122,7 @@ export interface MessageRecord {
 export const MessageModel = model<MessageRecord>("Message", {
   appointmentId: { type: Schema.Types.ObjectId, required: true, index: true },
   kind: { type: String, enum: MESSAGE_KINDS, required: true },
-  state: { type: String, enum: ["sent", "failed"], required: true, index: true },
+  state: { type: String, enum: ["sent", "failed", "toSend"], required: true, index: true },
   channel: String,
   attempt: { type: Number, default: 1 },
   handled: Boolean,

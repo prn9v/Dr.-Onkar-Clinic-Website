@@ -1,5 +1,7 @@
 # Connecting WhatsApp
 
+**You do not need this page for the ordinary mode**, in which patients and staff press send in their own WhatsApp app. It is only for `BOOKING_MODE=otp`, where the site sends an OTP and all messages by itself. Add that line to `.env.local` (or Vercel) together with the values below.
+
 The site sends every OTP and message on WhatsApp, and nothing by SMS. It uses Meta's official **WhatsApp Cloud API**.
 Meta's screens change now and then, so a button may have a slightly different name.
 

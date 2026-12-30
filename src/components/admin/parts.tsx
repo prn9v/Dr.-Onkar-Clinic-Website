@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { approveBooking, rejectBooking } from "@/app/admin/actions";
-import type { BookingRow } from "@/lib/admin/appointments";
+import { approveBooking, rejectBooking, settleMessage } from "@/app/admin/actions";
+import type { BookingRow, messagesToSend } from "@/lib/admin/appointments";
+import { isManual } from "@/lib/booking/manual";
 import { formatTime } from "@/lib/hours";
 import { indiaTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { AdminLang, AdminText } from "@/messages/admin";
+import { Button } from "../ui/button";
 import { controlStyle } from "../ui/field";
 import { ActionButton } from "./action-button";
 
@@ -36,8 +38,26 @@ export function Decision({ booking, t }: { booking: BookingRow; t: AdminText }) 
   return (
     <div className="flex flex-wrap gap-3">
       <ActionButton action={approveBooking.bind(null, id, startAt)} label={t.approveRequest} labels={t} variant="primary" />
-      <ActionButton action={rejectBooking.bind(null, id, startAt)} label={t.rejectRequest} ask={`${t.sure} ${t.rejectNote}`} danger labels={t} />
+      <ActionButton action={rejectBooking.bind(null, id, startAt)} label={t.rejectRequest} ask={`${t.sure} ${isManual() ? t.rejectNoteManual : t.rejectNote}`} danger labels={t} />
     </div>
+  );
+}
+
+/** Manual mode: the site has written these, and a person sends them. */
+export function MessagesToSend({ messages, t }: { messages: Awaited<ReturnType<typeof messagesToSend>>; t: AdminText }) {
+  if (!messages.length) return null;
+  return (
+    <Section title={t.toSend} count={messages.length}>
+      <p className="mb-4 text-muted">{t.toSendHelp}</p>
+      <ul className="space-y-4">
+        {messages.map(({ id, kind, booking, link }) => (
+          <li key={id} className="rounded-card border-2 border-tulsi p-4">
+            <p><strong>{booking.patient?.name}</strong>, {t.messageKinds[kind]}, {booking.reference}</p>
+            <div className="mt-3 flex flex-wrap gap-3"><Button asChild><a href={link} target="_blank" rel="noopener noreferrer">{t.openWhatsapp}</a></Button><ActionButton action={settleMessage.bind(null, id)} label={t.sentIt} labels={t} /></div>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 

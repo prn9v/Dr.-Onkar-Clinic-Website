@@ -15,7 +15,7 @@ Open `/admin` on the clinic's website and sign in. On a phone, use the bar at th
 ## Every day
 
 1. Open **Today**. It shows bookings waiting for your approval, appointments, messages that were not sent, and new enquiries.
-2. If a message was not sent, press **Send again**, or call the patient and press **Done, I told the patient**.
+2. Send the messages under **WhatsApp messages to send**.
 3. Open **Enquiries**, contact the person, change the status and write a short note. Do not write medical details in the note.
 4. After a visit, open the booking and press **Completed** or **Did not come**.
 
@@ -23,8 +23,14 @@ Open `/admin` on the clinic's website and sign in. On a phone, use the bar at th
 
 A booking from the website is only a request until the clinic answers. **Today** lists the requests at the top, and looks for new ones every minute while it is open. The site does not alert you in any other way, so open it several times a day.
 
-- **Approve:** the appointment is booked and the patient gets a confirmation on WhatsApp.
-- **Reject:** nothing is booked, the time becomes free again and the patient gets a message.
+The patient also sends you a WhatsApp message with the same reference. The number is not checked by an OTP, so wait for that message before you approve, or call the patient.
+
+- **Approve:** the appointment is booked. WhatsApp opens with the message written. **Press send there.**
+- **Reject:** nothing is booked and the time becomes free again. WhatsApp opens with "the doctor is not available". **Press send there.**
+
+**The site cannot send messages by itself.** Every message that is still to be sent, reminders for tomorrow included, waits under **WhatsApp messages to send** on **Today**. Press **Open WhatsApp**, send it, come back and press **Sent**.
+
+Use the phone or computer where the **clinic's** WhatsApp is signed in. Otherwise the message goes out from somebody's private number.
 
 The time stays reserved while the patient waits. If a patient changes the time of a booking, it comes back here for a new approval. A request whose time has passed can only be rejected. Call that patient.
 

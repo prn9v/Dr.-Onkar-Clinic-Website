@@ -1,10 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { DEMO_PASSWORD } from "../scripts/demo-users";
+import { catchChats, isOtp, sendRequest } from "./whatsapp";
 
 const LINK = "https://meet.example.com/abc-defg-hij";
 
 test("the doctor offers video, a patient books it and staff send the link", async ({ page, browser }) => {
+  const answers = await catchChats(page);
   await page.context().addCookies([{ name: "admin_lang", value: "en", domain: "localhost", path: "/admin" }]);
   await page.goto("/admin/login");
   await page.locator("#login").fill("owner");
@@ -28,6 +30,7 @@ test("the doctor offers video, a patient books it and staff send the link", asyn
   await expect(page.getByText("Saved.")).toBeVisible();
 
   const patient = await (await browser.newContext({ baseURL: "http://localhost:3100", viewport: { width: 360, height: 760 } })).newPage();
+  await catchChats(patient);
   const problems: string[] = [];
   patient.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
   const axe = async () => expect((await new AxeBuilder({ page: patient }).analyze()).violations.map((v) => `${v.id} ${v.nodes[0]?.target}`)).toEqual([]);
@@ -42,23 +45,31 @@ test("the doctor offers video, a patient books it and staff send the link", asyn
   await patient.locator("#patient-name").fill("Video Person");
   await patient.locator("#patient-age").fill("40");
   await patient.locator("#patient-mobile").fill("9812345678");
-  await patient.getByRole("button", { name: "Send OTP" }).click();
+  await patient.getByRole("button", { name: isOtp ? "Send OTP" : "Confirm on WhatsApp" }).click();
   await expect(patient.getByText("Please agree to the video consultation first.")).toBeVisible();
   await axe();
   await patient.locator("[name=videoConsent]").check();
-  await patient.getByRole("button", { name: "Send OTP" }).click();
-  await patient.locator("#otp").fill(/\d{6}/.exec(await patient.getByTestId("test-code").innerText())![0]);
-  await patient.locator("main form button[type=submit]").click();
+  await sendRequest(patient);
   await expect(patient.getByRole("heading", { level: 1 })).toHaveText("Your request is with the clinic");
   await axe();
   const reference = /SV-\w{6}/.exec(await patient.locator("main").innerText())![0];
   const answer = async (button: string) => {
     await page.goto("/admin");
-    const request = page.getByRole("listitem").filter({ hasText: reference });
+    const request = page.getByRole("listitem").filter({ hasText: reference }).filter({ has: page.getByRole("button", { name: /Approve|Yes/ }) });
     await request.getByRole("button", { name: button }).click();
     return request;
   };
   await expect(await answer("Approve")).toHaveCount(0);
+  if (!isOtp) {
+    // WhatsApp opens with the message, and it waits in the list until staff say that it was sent.
+    await expect(() => expect(answers).toHaveLength(1)).toPass();
+    expect(answers[0]).toMatchObject({ to: "919812345678", text: expect.stringContaining(reference) });
+    const waiting = page.getByRole("listitem").filter({ hasText: reference }).filter({ has: page.getByRole("link", { name: "Open WhatsApp" }) });
+    await expect(waiting).toHaveCount(1);
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+    await waiting.getByRole("button", { name: "Sent" }).click();
+    await expect(waiting).toHaveCount(0);
+  }
   await patient.reload();
   await expect(patient.getByRole("heading", { level: 1 })).toHaveText("Your appointment is booked");
   await expect(patient.getByText("The meeting link will appear here")).toBeVisible();
@@ -86,10 +97,11 @@ test("the doctor offers video, a patient books it and staff send the link", asyn
   await expect(patient.getByRole("link", { name: "Join the video call" })).toHaveCount(0);
 
   const request = await answer("Reject");
-  await expect(request.getByText("The patient gets a message")).toBeVisible();
+  await expect(request.getByText("the doctor is not available").or(request.getByText("The patient gets a message"))).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   await request.getByRole("button", { name: "Yes" }).click();
   await expect(request).toHaveCount(0);
+  if (!isOtp) await expect(() => expect(answers.at(-1)!.text).toContain("the doctor is not available")).toPass();
   await patient.reload();
   await expect(patient.getByRole("heading", { level: 1 })).toHaveText("The clinic could not accept this appointment");
   await axe();

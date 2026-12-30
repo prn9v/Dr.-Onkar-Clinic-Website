@@ -29,8 +29,9 @@ export function launchProblems(env: Record<string, string | undefined>, facts: L
   if (!facts.owners) must.push("There is no owner login. Run: npm run admin:create");
   if (settings?.features.video && !(doctor && hasCredentials(doctor))) must.push("Video is switched on without the doctor's degree and registration number.");
 
-  should.push(hasWhatsApp
-    ? "Check that Meta has approved every template: npm run whatsapp -- templates"
+  should.push(env.BOOKING_MODE !== "otp"
+    ? `Booking is open without an OTP. Patients write to ${settings?.phoneDisplay ?? "the clinic's number"}, so that number must be on WhatsApp.`
+    : hasWhatsApp ? "Check that Meta has approved every template: npm run whatsapp -- templates"
     : "WhatsApp is not connected, so online booking stays closed and the site offers phone and WhatsApp chat. See docs/WHATSAPP_SETUP.md.");
   if (!facts.doctors) should.push("No login belongs to a doctor, so nobody can approve medical text.");
   if (doctor && !hasCredentials(doctor)) should.push("The doctor's degree or registration number is missing.");

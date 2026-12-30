@@ -239,6 +239,8 @@
     "notice": "We use these details only for your appointment and messages about it. The doctor and clinic staff can see them. To withdraw consent or have them deleted, call or email the clinic.",
     "privacyLink": "Read the privacy notice", "submit": "Send OTP", "sending": "Please wait…",
     "otpTitle": "Enter the OTP", "otpText": "We sent a 6-digit code on WhatsApp to {mobile}. No code? Check that this number is on WhatsApp, or call the clinic.", "otpLabel": "6-digit OTP", "otpHold": "Your time is kept for 10 minutes.",
+    "mobileHintManual": "the clinic replies on WhatsApp", "submitManual": "Confirm on WhatsApp",
+    "approvalManual": "WhatsApp opens with a ready message. Press send there. The clinic then checks your request and replies on WhatsApp.",
     "testCode": "Test mode. Your OTP is {code}", "verify": "Send booking request", "approval": "The clinic checks each request and confirms it on WhatsApp.", "resend": "Send again", "resendWait": "Send again in {seconds} seconds", "resent": "A new OTP has been sent on WhatsApp.",
     "chooseAgain": "Choose a time again",
     "errors": {
@@ -256,7 +258,8 @@
     "videoWait": "The meeting link will appear here when the clinic adds it. You will also get it in a message.",
     "videoJoin": "Join the video call",
     "videoBring": "Keep your old reports and current prescriptions near you. Sit in a quiet place with good internet.",
-    "title": "Your appointment", "pending": "Your request is with the clinic", "pendingText": "Your appointment is not booked yet. This time is kept for you while the clinic checks the request. You will get a WhatsApp message with the answer.", "rejected": "The clinic could not accept this appointment", "rejectedText": "Please choose another time, or call the clinic.",
+    "title": "Your appointment", "pending": "Your request is with the clinic", "pendingManual": "One step is left: send the message to the clinic on WhatsApp. Your appointment is not booked yet. This time is kept for you, and the clinic will reply on WhatsApp.", "sendRequest": "Send on WhatsApp",
+    "pendingText": "Your appointment is not booked yet. This time is kept for you while the clinic checks the request. You will get a WhatsApp message with the answer.", "rejected": "The clinic could not accept this appointment", "rejectedText": "Please choose another time, or call the clinic.",
     "confirmed": "Your appointment is booked", "cancelled": "This appointment is cancelled", "past": "This appointment is over",
     "reference": "Reference", "when": "Date and time", "where": "Address", "bring": "Before you come",
     "saveLink": "Keep this page's link. You can change or cancel your appointment here.",

@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { cancelBooking, markBooking, moveBooking, saveVideoLink } from "@/app/admin/actions";
 import { ActionButton } from "@/components/admin/action-button";
 import { ActionForm } from "@/components/admin/action-form";
-import { concernLabel, ContactLinks, Decision, Input, shownStatus } from "@/components/admin/parts";
+import { concernLabel, ContactLinks, Decision, Input, MessagesToSend, Note, shownStatus } from "@/components/admin/parts";
 import { TimeField } from "@/components/admin/time-field";
-import { findBooking } from "@/lib/admin/appointments";
+import { findBooking, messagesToSend } from "@/lib/admin/appointments";
 import { adminPage } from "@/lib/admin/page";
 import { pickerLabels } from "@/lib/admin/picker-labels";
+import { isManual } from "@/lib/booking/manual";
 import { slotLabel } from "@/lib/booking/label";
 import { indiaDate } from "@/lib/time";
 
@@ -16,6 +17,7 @@ export default async function BookingPage({ params }: PageProps<"/admin/bookings
   const booking = await findBooking(actor, (await params).id);
   if (!booking) notFound();
   const id = booking._id.toString();
+  const toSend = await messagesToSend(actor, id);
   const { patient } = booking;
   const begun = booking.startAt <= new Date();
   const status = shownStatus(booking);
@@ -31,7 +33,8 @@ export default async function BookingPage({ params }: PageProps<"/admin/bookings
       <dl className="mt-5 max-w-2xl divide-y divide-line border-y border-line">
         {rows.filter(([, value]) => value).map(([label, value]) => <div key={label} className="grid py-3 sm:grid-cols-[14rem_1fr]"><dt className="text-muted">{label}</dt><dd>{value}</dd></div>)}
       </dl>
-      {status === "pending" && <div className="mt-6"><Decision booking={booking} t={t} /></div>}
+      <MessagesToSend messages={toSend} t={t} />
+      {status === "pending" && <div className="mt-6 space-y-4">{isManual() && <Note>{t.notChecked}</Note>}<Decision booking={booking} t={t} /></div>}
       {status === "confirmed" && booking.mode === "video" && (
         <ActionForm key={booking.videoLink} action={saveVideoLink.bind(null, id)} labels={t} submit={t.saveLink} className="mt-6 max-w-2xl rounded-card border border-line p-5">
           <Input label={t.meetingLink} name="videoLink" type="url" pattern="https://.*" placeholder="https://" defaultValue={booking.videoLink} />
@@ -41,7 +44,7 @@ export default async function BookingPage({ params }: PageProps<"/admin/bookings
       <div className="mt-6 flex flex-wrap gap-3">
         {status === "confirmed" && begun && <><ActionButton action={markBooking.bind(null, id, "completed")} label={t.markCompleted} labels={t} variant="primary" /><ActionButton action={markBooking.bind(null, id, "no_show")} label={t.markNoShow} labels={t} /></>}
         {(status === "completed" || status === "no_show") && <ActionButton action={markBooking.bind(null, id, "confirmed")} label={t.undo} labels={t} />}
-        {status === "confirmed" && <ActionButton action={cancelBooking.bind(null, id)} label={t.cancelBooking} ask={`${t.sure} ${t.cancelNote}`} danger labels={t} />}
+        {status === "confirmed" && <ActionButton action={cancelBooking.bind(null, id)} label={t.cancelBooking} ask={`${t.sure} ${isManual() ? t.cancelNoteManual : t.cancelNote}`} danger labels={t} />}
       </div>
       {status === "confirmed" && (
         <details className="mt-8 max-w-2xl border-t border-line pt-4">

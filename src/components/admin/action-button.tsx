@@ -28,6 +28,8 @@ export function ActionButton({ action, label, labels, ask, danger, variant = "ou
     const result = await action().catch((): AdminResult => ({ ok: false, error: "unavailable" }));
     setState("idle");
     if (!result.ok) setError(result.error);
+    // Some browsers block this. The message then waits in the list of messages to send.
+    else if (result.value?.startsWith("https://wa.me/")) window.open(result.value, "_blank", "noopener");
     router.refresh();
   }
 

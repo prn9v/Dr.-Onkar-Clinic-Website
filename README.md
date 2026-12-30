@@ -12,7 +12,7 @@ npm run dev
 
 Open http://localhost:3000. No database or API key is needed: without `MONGODB_URI` the site reads the seed data in `src/data`.
 
-Booking needs a database. To try it without setting one up, run `npm run demo`: the whole site with a temporary database, test OTPs on the screen, and everything thrown away when you stop it.
+Booking needs a database. To try it without setting one up, run `npm run demo`: the whole site with a temporary database, and everything thrown away when you stop it.
 
 To use MongoDB, copy `.env.example` to `.env.local`, fill in `MONGODB_URI` and `APP_SECRET`, and run `npm run db:seed`.
 The seed adds missing records only. It never overwrites existing ones.
@@ -62,7 +62,9 @@ The panel is at `/admin`, in Marathi and English. How to use it: [मराठ�
 
 ## Booking
 
-- Without a database, `APP_SECRET` and a way to send the OTP, `/book` shows the clinic's phone and WhatsApp instead. So a public site cannot open booking by accident while messages are mocked.
+- **Two modes.** `BOOKING_MODE` empty: no OTP and no Meta account. The patient's own WhatsApp opens with the request, staff approve or reject it in the admin, and staff's WhatsApp opens with the answer. A person always presses send. `BOOKING_MODE=otp`: everything below about OTPs and the `WHATSAPP_` settings applies.
+- Without an OTP nobody has checked the mobile number. One number can have three open requests, and one IP address can make ten an hour.
+- In OTP mode, without a database, `APP_SECRET` and a way to send the OTP, `/book` shows the clinic's phone and WhatsApp instead. So a public site cannot open booking by accident while messages are mocked.
 - **OTPs and messages go out on WhatsApp only.** Without the `WHATSAPP_` settings they are mocked: the OTP is shown on the screen and messages are only noted in the terminal. How to connect it: [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md).
 - A slot is held for 10 minutes while the patient enters the OTP. A unique index in MongoDB makes a double booking impossible.
 - Hours, slot length, breaks, notice and the number of days are in the `settings` record (first values in `src/data/clinic.ts`). Leave is a record in `closures`. Staff change both in the admin panel.

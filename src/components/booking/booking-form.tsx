@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -26,6 +26,8 @@ interface Props {
   labels: Labels;
   concerns: { slug: string; name: string }[];
   privacyLink: React.ReactNode;
+  /** No OTP: the patient sends the request to the clinic on WhatsApp. */
+  manual: boolean;
   /** Given only when the clinic offers video consultations. */
   video?: { doctor: string; credentials: string[] };
 }
@@ -48,10 +50,10 @@ function Progress({ step, steps, label }: { step: number; steps: Step[]; label: 
   );
 }
 
-export function BookingForm({ locale, labels, concerns, privacyLink, video }: Props) {
+export function BookingForm({ locale, labels, concerns, privacyLink, manual, video }: Props) {
   const router = useRouter();
   // With only one kind of visit there is nothing to ask.
-  const steps: Step[] = ["concern", ...(video ? ["visit" as const] : []), "slot", "details", "otp"];
+  const steps: Step[] = ["concern", ...(video ? ["visit" as const] : []), "slot", "details", ...(manual ? [] : ["otp" as const])];
   const [step, setStep] = useState(0);
   const current = steps[step];
   const [concern, setConcern] = useState<string>();
@@ -59,6 +61,7 @@ export function BookingForm({ locale, labels, concerns, privacyLink, video }: Pr
   const [alternatives, setAlternatives] = useState<SlotView[]>();
   const [hold, setHold] = useState<{ token: string; testCode?: string }>();
   const [error, setError] = useState<string>();
+  const [sent, setSent] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
@@ -70,6 +73,8 @@ export function BookingForm({ locale, labels, concerns, privacyLink, video }: Pr
   const { register, formState: { errors, isSubmitting } } = form;
   const [forSomeoneElse, age, mode] = useWatch({ control: form.control, name: ["forSomeoneElse", "age", "mode"] });
   const isVideo = mode === "video";
+  // Stays busy while the next page opens, so the button cannot be pressed twice.
+  const busy = isSubmitting || sent;
 
   // Each step is a history entry, so the phone's own back button goes one step back and keeps the answers.
   const go = (name: Step) => {
@@ -98,7 +103,11 @@ export function BookingForm({ locale, labels, concerns, privacyLink, video }: Pr
     setError(undefined);
     const result = await holdSlot({ concern, startAt, locale, details: form.getValues(), previousHold: hold?.token })
       .catch(() => ({ ok: false, error: "unavailable" }) as const);
-    if (result.ok) {
+    if (result.ok && "token" in result) {
+      // The page that opens sees the mark and opens WhatsApp.
+      setSent(true);
+      router.replace(`/${locale}/booking/${result.token}#send`);
+    } else if (result.ok) {
       setHold({ token: result.hold, testCode: result.testCode });
       go("otp");
     } else if (result.error === "taken") {
@@ -180,7 +189,7 @@ export function BookingForm({ locale, labels, concerns, privacyLink, video }: Pr
               <input {...register("accompanyingAdult")} {...describedBy("adult", !!errors.accompanyingAdult)} autoComplete="off" maxLength={80} required className={controlStyle} />
             </Field>
           )}
-          <Field id="patient-mobile" label={labels.mobile} note={labels.mobileHint} error={fieldError("mobile")}>
+          <Field id="patient-mobile" label={labels.mobile} note={manual ? labels.mobileHintManual : labels.mobileHint} error={fieldError("mobile")}>
             <input {...register("mobile")} {...describedBy("patient-mobile", !!errors.mobile)} type="tel" inputMode="tel" autoComplete="tel" required className={controlStyle} />
           </Field>
           <label className="flex min-h-12 cursor-pointer items-start gap-3 py-2">
@@ -205,7 +214,8 @@ export function BookingForm({ locale, labels, concerns, privacyLink, video }: Pr
           </label>
           <div className="text-small text-muted"><p>{labels.notice}</p>{privacyLink}</div>
           <div role="alert">{error && <p className="border-l-4 border-brick bg-sage px-4 py-3">{error}</p>}</div>
-          <Button type="submit" disabled={isSubmitting} className={cn("w-full", isSubmitting && "opacity-70")}>{isSubmitting ? labels.sending : labels.submit}</Button>
+          {manual && <p>{labels.approvalManual}</p>}
+          <Button type="submit" disabled={busy} className={cn("w-full", busy && "opacity-70")}>{busy ? labels.sending : manual ? <><MessageCircle aria-hidden />{labels.submitManual}</> : labels.submit}</Button>
         </form>
       )}
 

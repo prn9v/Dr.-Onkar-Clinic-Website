@@ -29,6 +29,7 @@ const input = (startAt: string, details: object = {}) => ({
 async function hold(startAt: string, when = now) {
   const result = await booking.createHold(input(startAt), `ip-${mobileCount}`, when);
   if (!result.ok) throw new Error(result.error);
+  if (!("hold" in result)) throw new Error("no OTP");
   return { token: result.hold, code: result.testCode! };
 }
 const staff: Actor = { id: "1", name: "Test staff", role: "reception", isDoctor: false, mustChangePassword: false };
@@ -95,7 +96,7 @@ describe("video consultations", () => {
     expect(await booking.createHold(input(at("11:00"), { mode: "video" }), "v", now)).toMatchObject({ error: "invalid" });
     expect(await booking.createHold(input(at("11:00", "2027-01-18"), video), "v", now)).toMatchObject({ error: "taken" });
     const held = await booking.createHold(input(at("11:00"), video), "v", now);
-    if (!held.ok) throw new Error(held.error);
+    if (!held.ok || !("hold" in held)) throw new Error("no hold");
     expect(await freeTimes("2027-01-16")).not.toContain("11:00");
     const done = await booking.confirmHold(held.hold, held.testCode, now);
     if (!done.ok) throw new Error(done.error);
@@ -110,7 +111,7 @@ describe("video consultations", () => {
     const channel: Channel = { name: "whatsapp", send: async (m) => { sent.push(m.text); } };
     for (const videoLink of [undefined, "https://meet.example.com/abc"]) {
       const held = await booking.createHold(input(at(videoLink ? "12:00" : "11:00"), video), "v", now);
-      if (!held.ok) throw new Error(held.error);
+      if (!held.ok || !("hold" in held)) throw new Error("no hold");
       const done = await booking.confirmHold(held.hold, held.testCode, now);
       if (!done.ok) throw new Error(done.error);
       await approve(done.token, at(videoLink ? "12:00" : "11:00"));

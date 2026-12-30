@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { doctor, settings } from "@/data/clinic";
 import { launchProblems, type LaunchFacts } from "@/lib/launch";
 
-const env = { NEXT_PUBLIC_SITE_URL: "https://clinic.example", APP_SECRET: "a".repeat(32), CRON_SECRET: "b".repeat(32) };
+const env = { BOOKING_MODE: "otp", NEXT_PUBLIC_SITE_URL: "https://clinic.example", APP_SECRET: "a".repeat(32), CRON_SECRET: "b".repeat(32) };
 const facts: LaunchFacts = { settings, doctor, concerns: [], treatments: [], videos: [], owners: 1, doctors: 1, quizApproved: false };
 
 describe("launch check", () => {

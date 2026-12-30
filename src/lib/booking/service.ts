@@ -6,9 +6,10 @@ import { keyedHash, readToken, safeEqual, signToken } from "@/lib/crypto";
 import { connectDb } from "@/lib/db";
 import { allowAttempt } from "@/lib/rate-limit";
 import { HOUR, MINUTE, weekday } from "@/lib/time";
-import { AppointmentModel, ClosureModel, OtpChallengeModel, PatientModel, type Appointment } from "@/models/booking";
+import { AppointmentModel, ClosureModel, OtpChallengeModel, PatientModel, type Appointment, type Patient } from "@/models/booking";
+import { isManual } from "./manual";
 import { deliver, isBookingReady, isTestMode } from "./messaging";
-import { manageToken, notify } from "./notify";
+import { manageToken, notify, requestLink } from "./notify";
 import { holdSchema, OTHER_CONCERN } from "./schema";
 import { bookingRange, buildAvailability, nearestSlots, slotMinutesOn, type DayView, type SlotView } from "./slots";
 import { videoDaysOf } from "./video";
@@ -17,10 +18,13 @@ const HOLD_MS = 10 * MINUTE;
 const OTP_MS = 5 * MINUTE;
 const OTP_ATTEMPTS = 5;
 export const RESEND_MS = 30_000;
+/** Without an OTP, one number must not be able to fill the calendar. Three are enough for a family. */
+const OPEN_REQUESTS = 3;
 
 type Fail<E extends string> = { ok: false; error: E };
 type Taken = { ok: false; error: "taken"; alternatives: SlotView[] };
-export type HoldResult = { ok: true; hold: string; testCode?: string } | Taken | Fail<"invalid" | "rate" | "unavailable">;
+/** "token" means that the request is already with the clinic, because no OTP is needed. */
+export type HoldResult = { ok: true; hold: string; testCode?: string } | { ok: true; token: string } | Taken | Fail<"invalid" | "rate" | "unavailable">;
 export type ResendResult = { ok: true; testCode?: string } | Fail<"wait" | "rate" | "expired" | "unavailable">;
 export type ConfirmResult = { ok: true; token: string } | { ok: false; error: "wrong"; left: number } | Fail<"locked" | "expired" | "unavailable">;
 export type ChangeResult = { ok: true } | Taken | Fail<"late" | "gone" | "unavailable">;
@@ -87,6 +91,12 @@ const taken = async (startAt: string, now: Date, view?: View): Promise<Taken> =>
 
 export const newReference = () => `SV-${Array.from({ length: 6 }, () => "23456789ABCDEFGHJKMNPQRSTUVWXYZ"[randomInt(31)]).join("")}`;
 
+async function openRequests(mobileE164: string, now: Date) {
+  const patients = await PatientModel.find({ mobileE164 }).select("_id").lean();
+  return AppointmentModel.countDocuments({ patientId: { $in: patients.map((p) => p._id) }, status: "pending", startAt: { $gt: now } });
+}
+
+/** Manual mode has no OTP step, so the request goes to the clinic at once. */
 export async function createHold(input: unknown, ip: string, now = new Date()): Promise<HoldResult> {
   if (!isBookingReady()) return fail("unavailable");
   const parsed = holdSchema.safeParse(input);
@@ -96,10 +106,11 @@ export async function createHold(input: unknown, ip: string, now = new Date()): 
 
   await ready();
   const allowed = await Promise.all([
-    allowAttempt("hold-ip", ip, 30, HOUR, now.getTime()),
+    allowAttempt("hold-ip", ip, isManual() ? 10 : 30, HOUR, now.getTime()),
     allowAttempt("hold-mobile", details.mobile, 6, HOUR, now.getTime()),
   ]);
   if (allowed.includes(false)) return fail("rate");
+  if (isManual() && (await openRequests(details.mobile, now)) >= OPEN_REQUESTS) return fail("rate");
 
   const previous = readToken("hold", previousHold);
   if (previous) await releaseHold(previous.id);
@@ -120,13 +131,14 @@ export async function createHold(input: unknown, ip: string, now = new Date()): 
     ...slot, reference: newReference(), doctorId, patientId: patient._id, concernId: concern, mode, locale,
     bookedBy: details.forSomeoneElse ? details.bookedBy : undefined,
     accompanyingAdult: details.accompanyingAdult || undefined,
-    status: "held", occupiesSlot: true, holdExpiresAt: new Date(now.getTime() + HOLD_MS),
+    occupiesSlot: true, ...(isManual() ? { status: "pending" } : { status: "held", holdExpiresAt: new Date(now.getTime() + HOLD_MS) }),
   });
   try {
     const held = await insert().catch((error: unknown) => {
       if (isDuplicate(error, "reference")) return insert();
       throw error;
     });
+    if (isManual()) return { ok: true, token: manageToken(held) };
     const id = held._id.toString();
     const sent = await sendOtp(id, details.mobile, locale, now);
     if (!sent.ok) {
@@ -211,6 +223,8 @@ export interface BookingView {
   status: Exclude<Appointment["status"], "held" | "expired">;
   mode: Appointment["mode"];
   videoLink?: string;
+  /** Manual mode: opens WhatsApp with the patient's request, while the clinic has not answered. */
+  requestLink?: string;
   /** False once the time for online changes has passed. */
   canChange: boolean;
 }
@@ -225,10 +239,13 @@ export async function getBooking(tokenText: unknown, now = new Date()): Promise<
   await ready();
   const found = await AppointmentModel.findOne({ _id: token.id, tokenVersion: token.version, status: { $nin: ["held", "expired"] } }).lean<Appointment>();
   if (!found) return null;
+  const waiting = found.status === "pending" && found.startAt > now;
+  const patient = waiting && isManual() ? await PatientModel.findById(found.patientId).lean<Patient>() : null;
   return {
+    requestLink: patient ? requestLink((await getSettings()).phoneE164, found, patient) : undefined,
     reference: found.reference, startAt: found.startAt.toISOString(), endAt: found.endAt.toISOString(),
     // Nobody accepted it in time, so the patient should not go on waiting.
-    status: found.status === "pending" && found.startAt <= now ? "rejected" : (found.status as BookingView["status"]), mode: found.mode,
+    status: found.status === "pending" && !waiting ? "rejected" : (found.status as BookingView["status"]), mode: found.mode,
     videoLink: found.status === "confirmed" ? found.videoLink : undefined,
     canChange: CHANGEABLE.includes(found.status) && found.startAt > (await changeDeadline(now)),
   };
@@ -253,7 +270,8 @@ export async function cancelBooking(token: unknown, now = new Date()): Promise<C
   await ready();
   const cancelled = await changeBooking(token, now, { status: "cancelled", occupiesSlot: false });
   if (!cancelled) return whyUnchanged(token, now);
-  await notify("cancellation", cancelled);
+  // In manual mode staff would have to write to somebody who already knows.
+  if (!isManual()) await notify("cancellation", cancelled);
   return { ok: true };
 }
 
@@ -269,7 +287,7 @@ export async function rescheduleBooking(tokenText: unknown, startAt: unknown, no
   try {
     const moved = await changeBooking(tokenText, now, { $set: { ...slot, status: "pending", reminder: { state: "pending", attempts: 0 } } });
     if (!moved) return whyUnchanged(tokenText, now);
-    await notify("request", moved);
+    if (!isManual()) await notify("request", moved);
     return { ok: true };
   } catch (error) {
     if (isDuplicate(error, "startAt")) return taken(startAt, now, view);

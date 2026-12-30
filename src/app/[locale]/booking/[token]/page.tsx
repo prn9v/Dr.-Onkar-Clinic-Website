@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CalendarPlus, Navigation, Video } from "lucide-react";
 import { getMessages, getTranslations } from "next-intl/server";
 import { ManageActions } from "@/components/booking/manage-actions";
+import { SendRequest } from "@/components/booking/send-request";
 import { PhoneFallback } from "@/components/phone-fallback";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
@@ -35,7 +36,8 @@ export default async function ManageBookingPage({ params }: PageProps<"/[locale]
   return (
     <div className="container-page max-w-3xl! py-12 lg:py-20">
       <h1 className="lg:text-[2.75rem]!">{t(heading[booking.status])}</h1>
-      {pending && <p className="mt-5 border-l-4 border-haldi bg-sage px-5 py-4">{t("manage.pendingText")}</p>}
+      {pending && <p className="mt-5 border-l-4 border-haldi bg-sage px-5 py-4">{t(booking.requestLink ? "manage.pendingManual" : "manage.pendingText")}</p>}
+      {booking.requestLink && <div className="mt-5"><SendRequest link={booking.requestLink} label={t("manage.sendRequest")} /></div>}
       {booking.status === "rejected" && <div className="mt-5"><p>{t("manage.rejectedText")}</p>{phone}</div>}
       <dl className="mt-8 border-t border-line [&_dt]:text-small [&_dt]:text-muted">
         <div className="border-b border-line py-4"><dt>{t("manage.when")}</dt><dd className="font-heading text-h3 leading-snug text-neem">{slotLabel(booking.startAt, locale)}</dd></div>

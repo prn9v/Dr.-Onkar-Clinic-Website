@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import mongoose from "mongoose";
+import { catchChats, isOtp, sendRequest } from "./whatsapp";
 
 type Messages = typeof import("../src/messages/mr.json");
 const textsOf = (locale: string) => JSON.parse(readFileSync(`src/messages/${locale}.json`, "utf8")) as Messages;
@@ -33,17 +34,12 @@ async function fill(page: Page, over: { age?: string; adult?: string } = {}) {
   await page.locator("#patient-mobile").fill(mobile());
 }
 
-async function enterCode(page: Page) {
-  const code = /\d{6}/.exec(await page.getByTestId("test-code").innerText())![0];
-  await page.locator("#otp").fill(code);
-  await page.locator("main form button[type=submit]").click();
-}
-
 ["mr", "hi", "en"].forEach((locale, i) => {
   test(`books, moves and cancels in ${locale} at 360 px`, async ({ page }) => {
     const t = textsOf(locale);
     const errors: string[] = [];
     page.on("console", (m) => { if (m.type() === "error") errors.push(`${m.text()} ${m.location().url}`); });
+    const chats = await catchChats(page);
     await chooseConcern(page, locale);
     await noOverflow(page);
     await openDays(page).nth(i + 1).click();
@@ -58,13 +54,22 @@ async function enterCode(page: Page) {
     await noOverflow(page);
 
     await fill(page, { age: "12", adult: "Parent Person" });
-    await page.locator("main form button[type=submit]").click();
-    await expect(page.locator("main h2").first()).toHaveText(t.booking.otpTitle);
-    await noOverflow(page);
-    await enterCode(page);
+    await sendRequest(page);
 
     await expect(page.locator("h1")).toHaveText(t.manage.pending);
-    await expect(page.getByText(t.manage.pendingText)).toBeVisible();
+    await expect(page.getByText(isOtp ? t.manage.pendingText : t.manage.pendingManual)).toBeVisible();
+    if (!isOtp) {
+      // WhatsApp opens by itself, once, and the button does the same again.
+      await expect(() => expect(chats).toHaveLength(1)).toPass();
+      const reference = /SV-\w{6}/.exec(await page.locator("main").innerText())![0];
+      expect(chats[0]!.to).toBe("919834646594");
+      expect(chats[0]!.text).toContain("Test Person");
+      expect(chats[0]!.text).toContain(reference);
+      await expect(page.getByRole("link", { name: t.manage.sendRequest })).toBeInViewport();
+      await page.reload();
+      await page.getByRole("link", { name: t.manage.sendRequest }).click();
+      await expect(() => expect(chats).toHaveLength(2)).toPass();
+    }
     expect(await page.title()).not.toMatch(/Test|SV-/);
     await noOverflow(page);
     const when = page.locator("main dd").first();
@@ -87,6 +92,8 @@ async function enterCode(page: Page) {
 
 test("the second person is offered other times and keeps what they typed", async ({ page, browser }) => {
   const other = await (await browser.newContext()).newPage();
+  await catchChats(page);
+  await catchChats(other);
   for (const p of [page, other]) {
     await chooseConcern(p, "en");
     await openDays(p).nth(5).click();
@@ -94,13 +101,12 @@ test("the second person is offered other times and keeps what they typed", async
     await fill(p);
   }
   await page.locator("main form button[type=submit]").click();
-  await page.getByTestId("test-code").waitFor();
+  await (isOtp ? page.getByTestId("test-code") : page.getByRole("heading", { name: "Your request is with the clinic" })).waitFor();
   await other.locator("main form button[type=submit]").click();
   await expect(other.getByText("This slot was just taken.")).toBeVisible();
   await other.locator('[role="alert"] button').first().click();
   await expect(other.locator("#patient-name")).toHaveValue("Test Person");
-  await other.locator("main form button[type=submit]").click();
-  await enterCode(other);
+  await sendRequest(other);
   await expect(other.locator("h1")).toHaveText("Your request is with the clinic");
 });
 

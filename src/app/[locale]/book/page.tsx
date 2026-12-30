@@ -5,6 +5,7 @@ import { Notice, PageHeader } from "@/components/page-parts";
 import { PhoneFallback } from "@/components/phone-fallback";
 import { Link } from "@/i18n/navigation";
 import { pageLocale } from "@/i18n/page-locale";
+import { isManual } from "@/lib/booking/manual";
 import { isBookingReady, isTestMode } from "@/lib/booking/messaging";
 import { isVideoOffered } from "@/lib/booking/video";
 import { getConcerns, getDoctor, getSettings } from "@/lib/content";
@@ -41,6 +42,7 @@ export default async function BookPage({ params }: PageProps<"/[locale]/book">) 
         <BookingForm
           locale={locale} labels={messages.booking}
           concerns={concerns.map((c) => ({ slug: c.slug, name: text(c.name, locale) ?? c.slug }))}
+          manual={isManual()}
           video={isVideoOffered(settings, doctor) ? {
             doctor: text(doctor.name, locale) ?? "",
             credentials: [doctor.qualifications ?? "", `${t("doctor.registration")}: ${[doctor.council, doctor.registrationNo].filter(Boolean).join(", ")}`],
