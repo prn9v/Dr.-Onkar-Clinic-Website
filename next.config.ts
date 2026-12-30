@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -10,7 +12,11 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+/** Looked up here, because a hosted page cannot see the public folder when it is made again later. */
+const clinicPhotos = readdirSync(join(import.meta.dirname, "public/images/clinic")).filter((name) => /^(panchakarma|reception|consulting)\.(jpe?g|png|webp)$/.test(name));
+
 const nextConfig: NextConfig = {
+  env: { CLINIC_PHOTOS: clinicPhotos.join() },
   poweredByHeader: false,
   // Without this, Next.js can pick up a lockfile in a parent folder as the root.
   turbopack: { root: import.meta.dirname },

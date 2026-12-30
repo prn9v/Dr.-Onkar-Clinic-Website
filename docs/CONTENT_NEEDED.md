@@ -25,7 +25,7 @@ Then run `npm run videos:upload -- .env.launch` (it copies the files to the clin
 ## Clinic
 
 - [ ] Original logo file (the name is shown as text, and the browser tab has a plain green tile)
-- [ ] Photos: reception, consulting room, Panchakarma room, herbs
+- [ ] Photos: reception, consulting room, Panchakarma room (names and folder: [public/images/clinic](../public/images/clinic/README.md)), herbs
 - [ ] Google Maps pin, Place ID and parking details (the map searches for the address for now)
 - [ ] Sunday closure (shown as closed), lunch break and slot length. Booking uses 30 minutes and no break until confirmed
 - [ ] Booking rules: 2 hours of notice, 14 days ahead, online changes until 2 hours before
